@@ -105,6 +105,13 @@ def main():
         it["log"] = (i.get("log") or [])[-8:]
         it["since"] = last_ts(i.get("log"))
         it["files"], it["cover"] = [], None
+        # черновики ролика, который ещё не вышел, и готовая обложка — настоящие файлы из плана
+        # (без этого плеер пустой: «тут не грузится», Иван 07.12)
+        if i.get("type") == "reel":
+            if i.get("stage") != "published":
+                it["files"] = [video(ROOT / f, Path(f).name) for f in (i.get("files") or []) if (ROOT / f).exists()]
+            if i.get("cover") and (ROOT / i["cover"]).exists():
+                it["cover"] = image(ROOT / i["cover"], f"{i['id']}-{Path(i['cover']).stem}-{int((ROOT / i['cover']).stat().st_mtime)}.jpg")
         out_items.append(it)
 
     by_id = {x["id"]: x for x in out_items}
@@ -112,8 +119,6 @@ def main():
     if "i8" in by_id:
         by_id["i8"]["files"] = [video(ROOT / "our-documents" / "reels" / f"i8-hook{n}-draft2.mp4", f"i8-hook{n}.mp4") for n in (1, 2)]
         by_id["i8"]["poster"] = frame(ROOT / "our-documents" / "reels" / "i8-hook1-draft2.mp4", "i8-poster.jpg", at=0.5, width=540)
-    if "i7" in by_id:
-        by_id["i7"]["cover"] = image(ROOT / "our-documents" / "covers" / "i7" / "var2.jpg", "i7-cover.jpg")
 
     out_cards = []
     for c in cards:

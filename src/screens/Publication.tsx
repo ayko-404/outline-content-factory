@@ -6,7 +6,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, Check, Clapperboard, Copy, Download, ExternalLink, FileText, Image as ImageIcon, Megaphone, Mic, MousePointerClick,
-  Pause, PencilLine, Play, Plus, RotateCw, Send, TriangleAlert, Wrench, X,
+  Pause, PencilLine, Play, Plus, RotateCw, Send, Trash2, TriangleAlert, Wrench, X,
 } from 'lucide-react'
 import { useItem, useStore } from '../store'
 import { cardByKey, daysSince, daysWord, ddmm, fmtX, hhmm, isMine, num, STAGES, type Item } from '../data'
@@ -274,6 +274,11 @@ function DraftBlock({ it }: { it: Item }) {
       {open ? <Player it={it} canMark={false} /> : <p className="text-muted-foreground">Иван дал «Ок».</p>}
     </Block>
   )
+  if (!it.files.length) return (
+    <Block icon={Clapperboard} label="Черновик" tone="text-st-review">
+      <p className="text-muted-foreground">Ролик ещё не загрузился. Он появится здесь, как только завод его пришлёт.</p>
+    </Block>
+  )
   return (
     <Block icon={Clapperboard} label={`Черновик · пришёл ${hhmm(it.since)}`} tone="text-st-review">
       <Player it={it} canMark={it.stage === 'review_nikita' || it.stage === 'review_ivan'} />
@@ -298,7 +303,8 @@ function NextStep({ it }: { it: Item }) {
   const { s, move, act, dispatch, toast } = useStore()
   const [fix, setFix] = useState<string | null>(null)
   const marks = s.marks[it.id] || []
-  const who = STAGES[it.stage].who
+  // обложки ещё нет или её переделывают — ход завода, а не человека
+  const who = it.stage === 'cover' && (!it.cover || it.coverFix) ? 'factory' : STAGES[it.stage].who
   const mine = isMine(who, s.user)
   const whoName = who === 'ivan' ? 'Ивана' : who === 'nikita' ? 'Никиты' : ''
   const d = daysSince(it.since)
@@ -360,8 +366,8 @@ function NextStep({ it }: { it: Item }) {
       break
     }
     case 'cover':
-      what = it.coverFix ? 'Обложку переделывают' : 'Проверить обложку. «Ок» — ролик, обложка и подпись уйдут Ивану и Павлу'
-      body = it.coverFix ? null : fix != null
+      what = it.coverFix ? 'Обложку переделывают' : !it.cover ? 'Обложка собирается. Как придёт — её можно будет проверить здесь' : 'Проверить обложку. «Ок» — ролик, обложка и подпись уйдут Ивану и Павлу'
+      body = it.coverFix || !it.cover ? null : fix != null
         ? <FixBox label="Отправить" placeholder="Что поменять: «голову крупнее, слово „Картах“ целиком»"
             send={t => { if (act(() => dispatch({ type: 'patch', id: it.id, patch: { coverFix: t } }), 'Правка обложки уйдёт заводу через 10 с',
               () => { dispatch({ type: 'patch', id: it.id, patch: { coverFix: undefined } }); toast('Отменено, никому не ушло') })) setFix(null) }} />
@@ -382,9 +388,12 @@ function NextStep({ it }: { it: Item }) {
       what = it.date ? `Вышло ${ddmm(it.date)}` : 'Вышло'
       break
     case 'rejected':
-      what = 'Тему не берём'
+      what = 'Убрано с доски — не публикуем'
       break
   }
+
+  const drop = !['idea', 'published', 'rejected'].includes(it.stage) &&
+    <Button variant="ghost" className={cn(wide, 'text-muted-foreground')} onClick={() => move(it.id, 'rejected', 'Убрано с доски — публиковать не будем')}><Trash2 />Не публикуем</Button>
 
   const col = COL_OF[it.stage]
   const at = col ? COLS.findIndex(c => c.id === col) : -1
@@ -398,7 +407,7 @@ function NextStep({ it }: { it: Item }) {
           {who && d > 0 && <span className="ml-auto font-normal tracking-normal normal-case text-muted-foreground">ждёт {daysWord(d)}</span>}
         </div>
         <p className="text-lg leading-snug font-semibold">{what}</p>
-        {body && <div className="mt-5 flex flex-col gap-2">{body}</div>}
+        {(body || drop) && <div className="mt-5 flex flex-col gap-2">{body}{drop}</div>}
       </section>
 
       {at >= 0 && (
