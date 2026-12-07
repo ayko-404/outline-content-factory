@@ -7,7 +7,7 @@ export type Stage =
 
 export type Who = 'nikita' | 'ivan' | 'factory' | null
 
-export interface Script { v: number | null; text: string; engine: string | null; note: string }
+export interface Script { v: number | null; text: string; engine: string | null; note: string; hand?: number }
 
 export interface Item {
   id: string
@@ -208,7 +208,7 @@ export function initialItems(mode: Mode): Item[] {
   if (mode === 'empty') return items.filter(i => i.stage === 'published' || i.stage === 'ready')
   if (mode === 'now') {
     const i18 = items.find(i => i.id === 'i18')
-    if (i18) i18.running = 'сборка запущена 07.12 13:48 (повтор)'
+    if (i18 && i18.stage === 'production') i18.running = 'сборка запущена 07.12 13:48 (повтор)'
     return items
   }
   // 🧪 пример с задачами: настоящие публикации, этапы подвинуты, чтобы показать все решения Никиты

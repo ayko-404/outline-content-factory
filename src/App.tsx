@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { CalendarCheck, Flame, Kanban, LayoutDashboard, Lightbulb, LogOut, TriangleAlert, WifiOff } from 'lucide-react'
 import { StoreProvider, useStore, type Conn, type User } from './store'
-import { isMine, STAGES, USERS, type Mode } from './data'
+import { isMine, SNAP, STAGES, USERS, type Mode } from './data'
 import { applyTheme, readTheme, type Theme } from './lib/theme'
 import Today from './screens/Today'
 import Board from './screens/Board'
@@ -157,6 +157,10 @@ function Shell() {
     <SidebarProvider style={{ '--sidebar-width': '16rem' } as React.CSSProperties}>
       <AppSidebar />
       <SidebarInset className="min-w-0">
+        {/* Иван 07.12 дважды принял прототип за рабочий сервис — плашка всегда видна */}
+        <div className="sticky top-0 z-30 border-b border-warning/30 bg-warning/15 px-6 py-2 text-center text-sm text-warning">
+          <b className="font-semibold">Прототип будущего сервиса.</b> Данные — копия бота на {SNAP.generated.slice(8, 10)}.{SNAP.generated.slice(5, 7)} {SNAP.generated.slice(11, 16)}, кнопки никуда не отправляют. Работаем по-прежнему в боте.
+        </div>
         <Banner />
         <Routes>
           <Route path="/today" element={<Today />} />

@@ -46,3 +46,7 @@ npx vite preview --host 127.0.0.1 --port 4317   # посмотреть лока�
 1. Shadcn в токенах Outline — «визуально всё как и было».
 2. Чистый shadcn (монохром) и аудит слопа — «нейрослопная фигня», «сделай как на референсе».
 3. v4 — по кадрам «Вирро» и доскам из Mobbin. Разбор — `audits/reviews/2026-12-07-redesign-v4.md`. Код v3 — `.tmp/app-src-before-virro-2026-12-07/`.
+
+## Репозиторий
+
+Исходники — https://github.com/ayko-404/outline-content-factory, ветка `main` (с 07.12 репозиторий открытый — решение Никиты, чтобы Иван открывал сервис по ссылке). Сборка — ветка `gh-pages`, ссылка https://ayko-404.github.io/outline-content-factory/ (noindex). Заливка — `bash ~/.claude/skills/prototype/handoff.sh <проект> "что поменялось"` (деплой-ключ `~/.ssh/outline_factory_repo`, настройки `app/handoff.env`).

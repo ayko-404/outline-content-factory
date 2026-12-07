@@ -6,7 +6,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, Check, Clapperboard, Copy, Download, ExternalLink, FileText, Image as ImageIcon, Megaphone, Mic, MousePointerClick,
-  Pause, Play, Plus, RotateCw, Send, TriangleAlert, Wrench, X,
+  Pause, PencilLine, Play, Plus, RotateCw, Send, TriangleAlert, Wrench, X,
 } from 'lucide-react'
 import { useItem, useStore } from '../store'
 import { cardByKey, daysSince, daysWord, ddmm, fmtX, hhmm, isMine, num, STAGES, type Item } from '../data'
@@ -53,6 +53,41 @@ function Caption({ text }: { text: string }) {
   )
 }
 
+// «[проверить: …]» — метка завода для Ивана: подсвечиваем, а не показываем сырыми скобками
+function Marked({ text }: { text: string }) {
+  return <>{text.split(/(\[проверить:[^\]]*\])/).map((p, i) => p.startsWith('[проверить:')
+    ? <span key={i} className="mx-0.5 rounded bg-warning/15 px-1.5 py-0.5 text-[13px] font-medium whitespace-nowrap text-warning">{p.slice(1, -1)}</span>
+    : p)}</>
+}
+
+// Иван 07.12: «прикольно было бы тут руками что-то править — мне может не нравиться одно слово». Нажал на строку — правишь на месте,
+// Enter сохраняет как есть (ИИ не переписывает), Esc — отмена. Сохранение — через act: 10 с на отмену, как всё, что уходит дальше.
+function EditLine({ value, editable, onSave, className }: { value: string; editable: boolean; onSave: (v: string) => void; className?: string }) {
+  const [v, setV] = useState<string | null>(null)
+  if (!editable) return <p className={className}><Marked text={value} /></p>
+  if (v != null) {
+    const save = () => { const t = v.replace(/\s*\n\s*/g, ' ').trim(); if (t && t !== value) onSave(t); setV(null) }
+    return (
+      <div className="-mx-2 flex flex-col gap-2 rounded-lg bg-muted/40 p-2">
+        <Textarea autoFocus rows={Math.max(2, Math.ceil(v.length / 64))} value={v} onChange={e => setV(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save() } if (e.key === 'Escape') setV(null) }} />
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={save}><Check />Сохранить</Button>
+          <Button size="sm" variant="ghost" onClick={() => setV(null)}>Отмена</Button>
+          <span className="ml-auto text-xs text-muted-foreground">Enter — сохранить · Esc — отмена</span>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <p role="button" tabIndex={0} title="Нажми, чтобы поправить" onClick={() => setV(value)} onKeyDown={e => { if (e.key === 'Enter') setV(value) }}
+      className={cn('group -mx-2 cursor-text rounded-md px-2 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none', className)}>
+      <Marked text={value} />
+      <PencilLine className="ml-1.5 inline size-3.5 -translate-y-px text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+    </p>
+  )
+}
+
 function ScriptBlocks({ it }: { it: Item }) {
   const text = it.script?.text
   if (!text) {
@@ -66,10 +101,24 @@ function ScriptBlocks({ it }: { it: Item }) {
     )
   }
   const { hooks, body, meta } = parseScript(text)
+  const { act, dispatch, toast } = useStore()
+  const editable = it.stage === 'script_nikita' || it.stage === 'script_ivan'
+  const sc = it.script!
+  // заменить одну строку сценария; было → стало уходит в журнал правок (в боте — «✍️ Поправлю сам»)
+  const saveLine = (line: string, next: string) => {
+    const prev = sc
+    const lines = text.split('\n'); const k = lines.indexOf(line)
+    if (k < 0) return
+    lines[k] = next
+    act(() => dispatch({ type: 'patch', id: it.id, patch: { script: { ...sc, text: lines.join('\n'), hand: (sc.hand || 0) + 1 } } }),
+      'Сохранено как есть — ИИ не переписывает',
+      () => { dispatch({ type: 'patch', id: it.id, patch: { script: prev } }); toast('Правка отменена') })
+  }
+  const hint = editable && <span className="text-xs font-normal tracking-normal text-muted-foreground normal-case">{sc.hand ? `поправлено руками: ${sc.hand}` : 'нажми на строку, чтобы поправить'}</span>
   return (
     <>
       {hooks.length > 0 && (
-        <Block icon={MousePointerClick} label={hooks.length > 1 ? `Хук · ${hooks.length} версии` : 'Хук'} tone="text-link">
+        <Block icon={MousePointerClick} label={hooks.length > 1 ? `Хук · ${hooks.length} версии` : 'Хук'} tone="text-link" action={hint}>
           <div className="flex flex-col gap-3">
             {hooks.map((h, i) => {
               const v = hookVersion(it, h.line)
@@ -77,7 +126,7 @@ function ScriptBlocks({ it }: { it: Item }) {
                 <div key={i} className="flex gap-3">
                   <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold', v >= 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{VN[i] || i + 1}</span>
                   <div className="min-w-0">
-                    <p className="text-[17px] leading-snug font-medium">{h.text}</p>
+                    <EditLine value={h.text} editable={editable} className="text-[17px] leading-snug font-medium" onSave={t => saveLine(h.line, h.line.slice(0, h.line.length - h.text.length) + t)} />
                     <p className="mt-0.5 text-xs text-muted-foreground">{[h.kind, v >= 0 ? `в черновике — версия ${VN[v]}` : ''].filter(Boolean).join(' · ')}</p>
                   </div>
                 </div>
@@ -86,12 +135,12 @@ function ScriptBlocks({ it }: { it: Item }) {
           </div>
         </Block>
       )}
-      <Block icon={FileText} label="Текст сценария">
-        <div className="flex max-w-[62ch] flex-col gap-2 text-pretty">{body.split('\n').filter(l => l.trim()).map((l, i) => <p key={i}>{l}</p>)}</div>
+      <Block icon={FileText} label="Текст сценария" action={hint}>
+        <div className="flex max-w-[62ch] flex-col gap-1 text-pretty">{body.split('\n').filter(l => l.trim()).map((l, i) => <EditLine key={l + i} value={l} editable={editable} className="py-0.5" onSave={t => saveLine(l, t)} />)}</div>
       </Block>
       {(meta['Призыв'] || meta['Кодовое слово']) && (
         <Block icon={Megaphone} label="Призыв" tone="text-success">
-          <p className="max-w-[62ch]">{meta['Призыв']}</p>
+          <EditLine value={meta['Призыв'] || ''} editable={editable && !!meta['Призыв']} className="max-w-[62ch]" onSave={t => { const l = text.split('\n').find(x => x.startsWith('Призыв:')); if (l) saveLine(l, 'Призыв: ' + t) }} />
           {meta['Кодовое слово'] && <p className="mt-3 text-sm text-muted-foreground">Кодовое слово <b className="ml-1 rounded-md bg-success/15 px-2 py-0.5 font-semibold text-success">{meta['Кодовое слово']}</b></p>}
         </Block>
       )}
