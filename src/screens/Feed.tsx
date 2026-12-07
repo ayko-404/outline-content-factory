@@ -43,9 +43,9 @@ function useDecide() {
       text: `Из разведки: ${c.url} — ×${c.x} к обычному у автора.\nХук там: «${a.hook || ''}»\nПочему зашло: ${a.why || ''}\nКак у нас: ${a.angle || ''}`,
       rubric: '', fmt: '', script: null, log: [], since: stamp, files: [], cover: null,
     }
-    act(() => { dispatch({ type: 'addItem', item }); dispatch({ type: 'card', key: c.key, patch: { status: 'taken', in_plan: id } }) }, 'Тема добавлена в идеи', undoCard(c, id))
+    act(() => { dispatch({ type: 'addItem', item }); dispatch({ type: 'card', key: c.key, patch: { status: 'taken', in_plan: id } }) }, 'Тема добавлена в идеи', undoCard(c, id), { a: 'scout', key: c.key, take: true })
   }
-  const skip = (c: CardT) => act(() => dispatch({ type: 'card', key: c.key, patch: { status: 'skipped' } }), 'Отмечено «мимо»', undoCard(c))
+  const skip = (c: CardT) => act(() => dispatch({ type: 'card', key: c.key, patch: { status: 'skipped' } }), 'Отмечено «мимо»', undoCard(c), { a: 'scout', key: c.key, take: false })
   return { s, toIdeas, skip }
 }
 

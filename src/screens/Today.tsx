@@ -1,10 +1,12 @@
 // Сегодня: что мне делать. Сверху — 4 цифры (твой ход, кого ждём, что собирается, запас выходов),
 // ниже — карточки задач по шагам, у каждой одна главная кнопка. Сбои и вопросы завода — первыми, красным.
 // Экран один для всех: «твой ход» — шаги того, кто вошёл (Никита 07.12: «сервис, а не индивидуальные различия»)
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CalendarCheck, CircleCheck, Clock, Factory, Flame, Lightbulb, MousePointerClick, RotateCw, TriangleAlert } from 'lucide-react'
 import { Kpi, Kpis, Page, PageHeader, Section } from '@/components/app/page'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { ACTION, COL_OF, firstHook, TONE, quote } from '@/lib/stage'
 import { useStore } from '../store'
@@ -49,6 +51,19 @@ function TaskCard({ it }: { it: Item }) {
         <Button size="lg" className="mt-auto w-full" onClick={go}>{ACTION[it.stage]?.button || 'Открыть'}</Button>
       </div>
     </article>
+  )
+}
+
+// Вопрос завода — ответ своими словами, его выполнит Директор (в боте — «✍️ Ответить»)
+function Reply({ q }: { q: Question }) {
+  const { act, dispatch } = useStore()
+  const [t, setT] = useState('')
+  const send = () => act(() => dispatch({ type: 'answer', id: q.id }), 'Ответ ушёл заводу', undefined, { a: 'answer', qid: q.id, text: t.trim() })
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      <Textarea rows={3} placeholder="Что делаем — своими словами" value={t} onChange={e => setT(e.target.value)} />
+      <Button size="lg" className="self-start" disabled={!t.trim()} onClick={send}>Ответить</Button>
+    </div>
   )
 }
 
@@ -114,6 +129,7 @@ export default function Today() {
                 <div className={alarmLabel}><TriangleAlert className="size-4" />Завод стоит</div>
                 <p className="text-[17px] leading-snug font-medium">{q.text}</p>
                 {items.map(it => <Link key={it.id} className="mt-2 block text-sm text-muted-foreground hover:text-foreground" to={`/p/${it.id}`}>Стоит: {it.title} →</Link>)}
+                {q.options.length === 0 && <Reply q={q} />}
                 <div className="mt-4 flex flex-wrap gap-2">
                   {q.options.map((o, i) => <Button key={o.label} size="lg" variant={i === q.options.length - 1 ? 'default' : 'outline'} onClick={() => answer(q, o)}>{o.label}</Button>)}
                 </div>

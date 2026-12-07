@@ -48,8 +48,8 @@ function Idea({ it, focus }: { it: Item; focus: boolean }) {
         )}
       </div>
       <div className="grid grid-cols-2 gap-2 border-t p-4">
-        <Button size="lg" onClick={() => move(it.id, 'thoughts', 'Взяли. Ивану уйдёт просьба надиктовать мысли через 10 с')}>Берём рилсом</Button>
-        <Button size="lg" variant="outline" onClick={() => move(it.id, 'rejected', 'Тема убрана в «Не берём»')}>Не берём</Button>
+        <Button size="lg" onClick={() => move(it.id, 'writing', 'Взяли рилсом — завод напишет сценарий сам', {}, undefined, { a: 'take', id: it.id })}>Берём рилсом</Button>
+        <Button size="lg" variant="outline" onClick={() => move(it.id, 'rejected', 'Тема убрана в «Не берём»', {}, undefined, { a: 'reject', id: it.id })}>Не берём</Button>
       </div>
       {c && !c.thumb && (
         <Link className="-mt-2 px-4 pb-3 text-xs text-muted-foreground hover:text-foreground" to={`/feed/${encodeURIComponent(c.key)}`}>Разбор оригинала <ExternalLink className="inline size-3" /></Link>
@@ -78,7 +78,8 @@ export default function Ideas() {
       hooks: null, ab: null, scout: null, source: 'своя тема · Никита', text: rest.join('\n'), rubric: '', fmt: '',
       script: null, log: [], since: stamp, files: [], cover: null,
     }
-    if (act(() => dispatch({ type: 'addItem', item }), 'Тема добавлена в отбор', () => { dispatch({ type: 'removeItem', id: item.id }); toast('Тема убрана') })) setOwn(null)
+    if (act(() => dispatch({ type: 'addItem', item }), 'Тема добавлена в отбор', () => { dispatch({ type: 'removeItem', id: item.id }); toast('Тема убрана') },
+      { a: 'idea', text })) setOwn(null)
   }
 
   return (

@@ -50,3 +50,13 @@ npx vite preview --host 127.0.0.1 --port 4317   # посмотреть лока�
 ## Репозиторий
 
 Исходники — https://github.com/ayko-404/outline-content-factory, ветка `main` (с 07.12 репозиторий открытый — решение Никиты, чтобы Иван открывал сервис по ссылке). Сборка — ветка `gh-pages`, ссылка https://ayko-404.github.io/outline-content-factory/ (noindex). Заливка — `bash ~/.claude/skills/prototype/handoff.sh <проект> "что поменялось"` (деплой-ключ `~/.ssh/outline_factory_repo`, настройки `app/handoff.env`).
+
+## Серверная часть (с 07.12.2026)
+
+- **Сервер** — `bot/web.py`, работает внутри процесса бота (служба `outline-zavod-bot`), слушает `127.0.0.1:8790`. Те же `plan.json` и функции, что у кнопок бота: «Ок» на сайте = «Ок» в боте, уведомления людям уходят в Telegram как обычно.
+- **Данные** — `GET /api/state` собирает `app/scripts/snapshot.py → build()`; ролики и кадры сжимаются лениво при первом просмотре в `bot/data/web-media/`.
+- **Решения** — `POST /api/act`: take, reject, sok (+ выбор хука), sedit, sredo, sself, vok, vedit, cok, cedit, pub, ready, drop, idea, scout, answer. Сайт шлёт решение через 10 с — пока можно «Отменить».
+- **Вход** — личная ссылка `…/outline-content-factory/?t=<токен>`; токены — `~/.secrets/outline-web.json` (600), в проект и репозиторий не попадают. Обложку утверждает и на вопросы завода отвечает только Никита.
+- **Снаружи** — Cloudflare Quick Tunnel (`bot/web_tunnel.py`, служба `bot/systemd/outline-web-tunnel.service`): адрес меняется при перезапуске, туннель сам пишет его в `api.json` в ветке `gh-pages`, сайт берёт оттуда. Ограничения: без гарантии аптайма, до 200 запросов одновременно.
+- **Живая сборка** — `VITE_LIVE=1` (без снимка данных и медиа): `bash app/scripts/deploy_live.sh "что поменялось"`. Демо на снимке — обычная сборка, для разработки.
+- **Проверка без риска** — прогон на копиях данных с подставным Telegram: пример в истории 07.12 (заглушки generate, cover_job, drive_upload и др.).

@@ -112,7 +112,8 @@ function ScriptBlocks({ it }: { it: Item }) {
     lines[k] = next
     act(() => dispatch({ type: 'patch', id: it.id, patch: { script: { ...sc, text: lines.join('\n'), hand: (sc.hand || 0) + 1 } } }),
       'Сохранено как есть — ИИ не переписывает',
-      () => { dispatch({ type: 'patch', id: it.id, patch: { script: prev } }); toast('Правка отменена') })
+      () => { dispatch({ type: 'patch', id: it.id, patch: { script: prev } }); toast('Правка отменена') },
+      { a: 'sself', id: it.id, text: lines.join('\n') })
   }
   const hint = editable && <span className="text-xs font-normal tracking-normal text-muted-foreground normal-case">{sc.hand ? `поправлено руками: ${sc.hand}` : 'нажми на строку, чтобы поправить'}</span>
   return (
@@ -302,7 +303,12 @@ function CoverBlock({ it }: { it: Item }) {
 function NextStep({ it }: { it: Item }) {
   const { s, move, act, dispatch, toast } = useStore()
   const [fix, setFix] = useState<string | null>(null)
+  const [pick, setPick] = useState(false)
   const marks = s.marks[it.id] || []
+  const hooks = it.script ? parseScript(it.script.text).hooks.map(h => h.text) : []
+  // «Ок» Ивана: несколько хуков — сначала выбрать один или собрать тест всех (как в боте)
+  const okScript = (hook?: number | 'all', what?: string) => move(it.id, 'production', `Сценарий одобрен${what ? `, ${what}` : ''} — сборка начнётся через 10 с`,
+    { running: 'сборка в очереди' }, undefined, { a: 'sok', id: it.id, ...(hook !== undefined ? { hook } : {}) })
   // обложки ещё нет или её переделывают — ход завода, а не человека
   const who = it.stage === 'cover' && (!it.cover || it.coverFix) ? 'factory' : STAGES[it.stage].who
   const mine = isMine(who, s.user)
@@ -325,8 +331,8 @@ function NextStep({ it }: { it: Item }) {
   switch (it.stage) {
     case 'idea':
       what = 'Решить, берём ли тему'
-      body = <><Button size="lg" className={wide} onClick={() => move(it.id, 'thoughts', 'Взяли. Ивану уйдёт просьба надиктовать мысли через 10 с')}>Берём рилсом</Button>
-        <Button size="lg" variant="outline" className={wide} onClick={() => move(it.id, 'rejected', 'Тема убрана в «Не берём»')}>Не берём</Button></>
+      body = <><Button size="lg" className={wide} onClick={() => move(it.id, 'writing', 'Взяли рилсом — завод напишет сценарий сам', {}, undefined, { a: 'take', id: it.id })}>Берём рилсом</Button>
+        <Button size="lg" variant="outline" className={wide} onClick={() => move(it.id, 'rejected', 'Тема убрана в «Не берём»', {}, undefined, { a: 'reject', id: it.id })}>Не берём</Button></>
       break
     case 'thoughts':
       what = 'Иван надиктовывает мысли к теме голосом'
@@ -340,12 +346,18 @@ function NextStep({ it }: { it: Item }) {
       what = toIvan ? 'Прочитать сценарий. «Ок» — уйдёт Ивану' : 'Прочитать сценарий. «Ок» — завод начнёт сборку'
       body = fix != null
         ? <FixBox label="Отправить" placeholder="Что поправить: «убери про бюджет, добавь пример с автосервисом»"
-            send={t => { if (move(it.id, 'writing', 'Правка уйдёт заводу через 10 с — новая версия вернётся сюда', { running: `правка: «${t}»` })) setFix(null) }} />
+            send={t => { if (move(it.id, 'writing', 'Правка уйдёт заводу через 10 с — новая версия вернётся сюда', { running: `правка: «${t}»` }, undefined, { a: 'sedit', id: it.id, text: t })) setFix(null) }} />
+        : pick
+        ? <><div className="text-sm text-muted-foreground">Какой хук берём?</div>
+            {hooks.map((h, n) => <Button key={n} size="lg" variant="outline" className={cn(wide, 'h-auto justify-start py-2.5 text-left whitespace-normal')}
+              onClick={() => { setPick(false); okScript(n + 1, `хук ${VN[n] || n + 1}`) }}><span className="font-semibold">{VN[n] || n + 1}</span>{h}</Button>)}
+            <Button size="lg" className={wide} onClick={() => { setPick(false); okScript('all', `все ${hooks.length} хука — тест`) }}>Тест: {hooks.length} версии ролика</Button>
+            <Button variant="ghost" className={wide} onClick={() => setPick(false)}>Назад</Button></>
         : <><Button size="lg" className={wide} onClick={() => toIvan
-              ? move(it.id, 'script_ivan', 'Сценарий уйдёт Ивану через 10 с')
-              : move(it.id, 'production', 'Сценарий одобрен — сборка начнётся через 10 с', { running: 'сборка в очереди' })}><Check />{toIvan ? 'Ок → Ивану' : 'Ок → в сборку'}</Button>
+              ? move(it.id, 'script_ivan', 'Сценарий уйдёт Ивану через 10 с', {}, undefined, { a: 'sok', id: it.id })
+              : hooks.length > 1 && !it.ab ? setPick(true) : okScript()}><Check />{toIvan ? 'Ок → Ивану' : 'Ок → в сборку'}</Button>
             <Button size="lg" variant="outline" className={wide} onClick={() => setFix('')}>Правка</Button>
-            <Button variant="ghost" className={wide} onClick={() => move(it.id, 'writing', 'Сценарий перепишут заново через 10 с')}>Переписать заново</Button></>
+            <Button variant="ghost" className={wide} onClick={() => move(it.id, 'writing', 'Сценарий перепишут заново через 10 с', {}, undefined, { a: 'sredo', id: it.id })}>Переписать заново</Button></>
       break
     }
     case 'production':
@@ -357,12 +369,13 @@ function NextStep({ it }: { it: Item }) {
       what = marks.length ? `Правок: ${marks.length}. Отправь — завод переделает` : fromIvan ? 'Посмотреть черновик. «Ок» — дальше обложка' : 'Посмотреть черновик. «Ок» — уйдёт Ивану'
       const send = () => {
         const saved = marks
+        const text = saved.map(m => `${it.files.length > 1 ? `Версия ${VN[m.v]}, ` : ''}${m.t >= 0 ? `на ${fmtT(m.t)}` : 'ко всему ролику'}: ${m.text}`).join('\n')
         if (move(it.id, 'production', `Правки (${saved.length}) уйдут на автоправку через 10 с`, { running: `автоправка (правок: ${saved.length}), обычно 40–60 мин` },
-          () => dispatch({ type: 'setMarks', id: it.id, marks: saved }))) dispatch({ type: 'setMarks', id: it.id, marks: [] })
+          () => dispatch({ type: 'setMarks', id: it.id, marks: saved }), { a: 'vedit', id: it.id, text })) dispatch({ type: 'setMarks', id: it.id, marks: [] })
       }
       body = marks.length
         ? <Button size="lg" className={wide} onClick={send}><Send />Отправить правки ({marks.length})</Button>
-        : <Button size="lg" className={wide} onClick={() => move(it.id, fromIvan ? 'cover' : 'review_ivan', fromIvan ? 'Черновик одобрен — обложка придёт на проверку через 10 с' : 'Черновик уйдёт Ивану через 10 с')}><Check />{fromIvan ? 'Ок → на обложку' : 'Ок → Ивану'}</Button>
+        : <Button size="lg" className={wide} onClick={() => move(it.id, fromIvan ? 'cover' : 'review_ivan', fromIvan ? 'Черновик одобрен — обложка придёт на проверку через 10 с' : 'Черновик уйдёт Ивану через 10 с', {}, undefined, { a: 'vok', id: it.id })}><Check />{fromIvan ? 'Ок → на обложку' : 'Ок → Ивану'}</Button>
       break
     }
     case 'cover':
@@ -370,18 +383,18 @@ function NextStep({ it }: { it: Item }) {
       body = it.coverFix || !it.cover ? null : fix != null
         ? <FixBox label="Отправить" placeholder="Что поменять: «голову крупнее, слово „Картах“ целиком»"
             send={t => { if (act(() => dispatch({ type: 'patch', id: it.id, patch: { coverFix: t } }), 'Правка обложки уйдёт заводу через 10 с',
-              () => { dispatch({ type: 'patch', id: it.id, patch: { coverFix: undefined } }); toast('Отменено, никому не ушло') })) setFix(null) }} />
-        : <><Button size="lg" className={wide} onClick={() => move(it.id, 'ready', 'Ролик, обложка и подпись уйдут Ивану и Павлу через 10 с')}><Check />Ок → Ивану и Павлу</Button>
+              () => { dispatch({ type: 'patch', id: it.id, patch: { coverFix: undefined } }); toast('Отменено, никому не ушло') }, { a: 'cedit', id: it.id, text: t })) setFix(null) }} />
+        : <><Button size="lg" className={wide} onClick={() => move(it.id, 'ready', 'Ролик, обложка и подпись уйдут Ивану и Павлу через 10 с', {}, undefined, { a: 'cok', id: it.id })}><Check />Ок → Ивану и Павлу</Button>
             <Button size="lg" variant="outline" className={wide} onClick={() => setFix('')}>Правка</Button></>
       break
     case 'check':
       what = 'Вышла ли публикация?'
-      body = <><Button size="lg" className={wide} onClick={() => move(it.id, 'published', 'Отмечено: вышла')}>Вышла</Button>
-        <Button size="lg" variant="outline" className={wide} onClick={() => move(it.id, 'ready', 'Ивану уйдёт напоминание выложить через 10 с')}>Не вышла</Button></>
+      body = <><Button size="lg" className={wide} onClick={() => move(it.id, 'published', 'Отмечено: вышла', {}, undefined, { a: 'pub', id: it.id })}>Вышла</Button>
+        <Button size="lg" variant="outline" className={wide} onClick={() => move(it.id, 'ready', 'Ставим в план снова', {}, undefined, { a: 'ready', id: it.id })}>Не вышла</Button></>
       break
     case 'ready':
       what = it.date ? `Выложить в Instagram ${ddmm(it.date)}` : 'Выложить в Instagram'
-      body = <><Button size="lg" className={wide} onClick={() => move(it.id, 'published', 'Отмечено: выложено')}><Check />Выложил</Button>
+      body = <><Button size="lg" className={wide} onClick={() => move(it.id, 'published', 'Отмечено: выложено', {}, undefined, { a: 'pub', id: it.id })}><Check />Выложил</Button>
         {it.files[0] && <Button size="lg" variant="outline" className={wide} asChild><a href={it.files[0]} download><Download />Скачать ролик</a></Button>}</>
       break
     case 'published':
@@ -393,7 +406,7 @@ function NextStep({ it }: { it: Item }) {
   }
 
   const drop = !['idea', 'published', 'rejected'].includes(it.stage) &&
-    <Button variant="ghost" className={cn(wide, 'text-muted-foreground')} onClick={() => move(it.id, 'rejected', 'Убрано с доски — публиковать не будем')}><Trash2 />Не публикуем</Button>
+    <Button variant="ghost" className={cn(wide, 'text-muted-foreground')} onClick={() => move(it.id, 'rejected', 'Убрано с доски — публиковать не будем', {}, undefined, { a: 'drop', id: it.id })}><Trash2 />Не публикуем</Button>
 
   const col = COL_OF[it.stage]
   const at = col ? COLS.findIndex(c => c.id === col) : -1

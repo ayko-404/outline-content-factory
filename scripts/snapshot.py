@@ -83,9 +83,14 @@ def last_ts(log):
     return None
 
 
-def main():
-    MEDIA.mkdir(parents=True, exist_ok=True)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
+class FileMedia:
+    """Медиа для статичного снимка: сразу сжимает в app/public/media/."""
+    video, frame, image = staticmethod(video), staticmethod(frame), staticmethod(image)
+
+
+def build(media=FileMedia):
+    """Снимок данных бота. media — откуда брать ссылки на ролики и кадры: снимок (FileMedia) или сервер (bot/web.py, лениво)."""
+    video, frame, image = media.video, media.frame, media.image
     plan = json.loads((ROOT / "our-documents" / "plan.json").read_text())
     items = plan if isinstance(plan, list) else plan["items"]
     cards = json.loads((ROOT / "bot" / "data" / "scout" / "cards.json").read_text())["cards"]
@@ -170,6 +175,14 @@ def main():
             "scout": {"posts": posts, "sources": sources, "last_day": last_day, "new_last_day": seen.count(last_day) if last_day else 0},
             "own": {"account": OWN_IG, "followers": acc.get("followers"), "checked": (acc.get("checked") or "")[:10],
                     "posts": own_posts, "daily": daily}}
+    return snap
+
+
+def main():
+    MEDIA.mkdir(parents=True, exist_ok=True)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    snap = build()
+    out_items, out_cards = snap["items"], snap["cards"]
     OUT.write_text(json.dumps(snap, ensure_ascii=False, indent=1))
     print(f"ok: {len(out_items)} публикаций, {len(out_cards)} роликов ленты → {OUT}")
 

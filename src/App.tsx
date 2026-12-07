@@ -2,10 +2,11 @@
 // Панель прототипа — кнопкой в углу, не часть сервиса (ad-hoc, ds/CONTRACT.md)
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarCheck, Flame, Kanban, LayoutDashboard, Lightbulb, LogOut, TriangleAlert, WifiOff } from 'lucide-react'
+import { CalendarCheck, Flame, Kanban, LayoutDashboard, Lightbulb, LoaderCircle, LogOut, Moon, Sun, TriangleAlert, WifiOff } from 'lucide-react'
 import { StoreProvider, useStore, type Conn, type User } from './store'
 import { isMine, SNAP, STAGES, USERS, type Mode } from './data'
 import { applyTheme, readTheme, type Theme } from './lib/theme'
+import { LIVE } from './lib/api'
 import Today from './screens/Today'
 import Board from './screens/Board'
 import Publication from './screens/Publication'
@@ -75,7 +76,7 @@ function WirePanel({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => 
 }
 
 function Banner() {
-  const { s, dispatch, toast } = useStore()
+  const { s, dispatch, toast, reload } = useStore()
   if (s.conn === 'ok') return null
   const down = s.conn === 'down'
   return (
@@ -84,7 +85,7 @@ function Banner() {
       <AlertTitle>{down ? 'Нет связи с сервером' : 'Бот не отвечает'}</AlertTitle>
       <AlertDescription className="flex items-center justify-between gap-4">
         {down ? 'Действия не сохранены.' : 'Решения сохраняются, Ивану сообщим, когда бот ответит.'}
-        {down && <Button size="sm" variant="outline" onClick={() => { dispatch({ type: 'conn', conn: 'ok' }); toast('Связь есть') }}>Повторить</Button>}
+        {down && <Button size="sm" variant="outline" onClick={() => { if (LIVE) { dispatch({ type: 'conn', conn: 'ok' }); reload(true) } else { dispatch({ type: 'conn', conn: 'ok' }); toast('Связь есть') } }}>Повторить</Button>}
       </AlertDescription>
     </Alert>
   )
@@ -98,8 +99,8 @@ const NAV = [
   { to: '/monitor', label: 'Монитор', icon: LayoutDashboard },
 ]
 
-function AppSidebar() {
-  const { s, dispatch } = useStore()
+function AppSidebar({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
+  const { s, dispatch, logout } = useStore()
   const nav = useNavigate()
   const loc = useLocation()
   // Счётчик — сколько ждёт твоего решения. Сбои и вопросы завода — общие
@@ -140,27 +141,36 @@ function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="border-t px-4 py-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium">{USERS[s.user].name}</span>
-          <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Выйти" title="Выйти" onClick={() => { dispatch({ type: 'logout' }); nav('/login') }}><LogOut /></Button>
+          <span className="mr-auto truncate text-sm font-medium">{USERS[s.user].name}</span>
+          {LIVE && <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>}
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Выйти" title="Выйти" onClick={() => { if (LIVE) logout(); else dispatch({ type: 'logout' }); nav('/login') }}><LogOut /></Button>
         </div>
       </SidebarFooter>
     </Sidebar>
   )
 }
 
-function Shell() {
+function Shell({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
   const { s } = useStore()
   const loc = useLocation()
   if (!s.authed && loc.pathname !== '/login') return <Navigate to="/login" replace />
-  if (loc.pathname === '/login') return <Login />
+  if (loc.pathname === '/login') return s.authed ? <Navigate to="/today" replace /> : <Login />
+  if (!s.loaded) return (
+    <div className="grid min-h-svh place-items-center bg-background p-6 text-center">
+      {s.conn === 'down' ? <div className="max-w-sm"><WifiOff className="mx-auto mb-3 size-6 text-muted-foreground" /><div className="text-lg font-semibold">Нет связи с сервером</div>
+        <p className="mt-1 text-muted-foreground">Попробуй обновить страницу через минуту. Бот работает как обычно.</p></div>
+        : <LoaderCircle className="size-6 animate-spin text-muted-foreground" aria-label="Загружаю" />}
+    </div>
+  )
   return (
     <SidebarProvider style={{ '--sidebar-width': '16rem' } as React.CSSProperties}>
-      <AppSidebar />
+      <AppSidebar theme={theme} setTheme={setTheme} />
       <SidebarInset className="min-w-0">
-        {/* Иван 07.12 дважды принял прототип за рабочий сервис — плашка всегда видна */}
-        <div className="sticky top-0 z-30 border-b border-warning/30 bg-warning/15 px-6 py-2 text-center text-sm text-warning">
+        {/* Иван 07.12 дважды принял прототип за рабочий сервис — в демо плашка всегда видна */}
+        {!LIVE && <div className="sticky top-0 z-30 border-b border-warning/30 bg-warning/15 px-6 py-2 text-center text-sm text-warning">
           <b className="font-semibold">Прототип будущего сервиса.</b> Данные — копия бота на {SNAP.generated.slice(8, 10)}.{SNAP.generated.slice(5, 7)} {SNAP.generated.slice(11, 16)}, кнопки никуда не отправляют. Работаем по-прежнему в боте.
-        </div>
+        </div>}
         <Banner />
         <Routes>
           <Route path="/today" element={<Today />} />
@@ -183,8 +193,8 @@ export default function App() {
     <HashRouter>
       <TooltipProvider>
         <StoreProvider>
-          <WirePanel theme={theme} setTheme={setTheme} />
-          <Shell />
+          {!LIVE && <WirePanel theme={theme} setTheme={setTheme} />}
+          <Shell theme={theme} setTheme={setTheme} />
           <Toaster theme={theme} position="bottom-center" />
         </StoreProvider>
       </TooltipProvider>
