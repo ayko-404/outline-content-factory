@@ -1,0 +1,168 @@
+/* Тема сервиса — по референсу «Вирро» (Никита 07.12.2026: «сделай как на референсе»): тёмно-синий фон, карточки светлее фона,
+   один яркий акцент — синий Outline, цвет у каждого этапа конвейера. Компоненты — shadcn/ui, значения — здесь.
+   Описание — ds/foundation.md, правила — ds/CONTRACT.md. Прежняя тема (чистый neutral) — .tmp/app-src-before-virro-2026-12-07/ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, monospace;
+    --font-heading: var(--font-sans);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-badge: var(--badge);
+    --color-link: var(--link);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    /* этапы конвейера: идея → сценарий → сборка → проверка → готово → вышло */
+    --color-st-idea: var(--st-idea);
+    --color-st-script: var(--st-script);
+    --color-st-build: var(--st-build);
+    --color-st-review: var(--st-review);
+    --color-st-ready: var(--st-ready);
+    --color-st-done: var(--st-done);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Светлая — по выбору; по умолчанию тёмная (lib/theme.ts) */
+:root {
+    --background: #f5f7fa;
+    --foreground: #0b1220;
+    --card: #ffffff;
+    --card-foreground: #0b1220;
+    --popover: #ffffff;
+    --popover-foreground: #0b1220;
+    --primary: #1f6fe0;            /* синий Outline (#2878EE), на тон темнее: белый текст на кнопке 4,8:1 */
+    --primary-foreground: #ffffff;
+    --secondary: #eef1f6;
+    --secondary-foreground: #0b1220;
+    --muted: #eef1f6;
+    --muted-foreground: #5b6577;
+    --accent: #e7effc;
+    --accent-foreground: #0b1220;
+    --destructive: #d92d20;
+    --success: #15803d;
+    --warning: #b45309;
+    --badge: #f59e0b;
+    --link: #1f6fe0;
+    --border: #e1e6ee;
+    --input: #d5dce7;
+    --ring: #1f6fe0;
+    --st-idea: #7c3aed;
+    --st-script: #b45309;
+    --st-build: #0e7490;
+    --st-review: #1d4ed8;
+    --st-ready: #15803d;
+    --st-done: #64748b;
+    --chart-1: #1f6fe0;
+    --chart-2: #15803d;
+    --chart-3: #b45309;
+    --chart-4: #7c3aed;
+    --chart-5: #0e7490;
+    --radius: 0.75rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #0b1220;
+    --sidebar-primary: #1f6fe0;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #eef1f6;
+    --sidebar-accent-foreground: #0b1220;
+    --sidebar-border: #e1e6ee;
+    --sidebar-ring: #1f6fe0;
+}
+
+.dark {
+    --background: #06090f;
+    --foreground: #f3f5f8;
+    --card: #0d131c;
+    --card-foreground: #f3f5f8;
+    --popover: #0f1621;
+    --popover-foreground: #f3f5f8;
+    --primary: #1f6fe0;
+    --primary-foreground: #ffffff;
+    --secondary: #172131;
+    --secondary-foreground: #f3f5f8;
+    --muted: #141c27;
+    --muted-foreground: #8f9bb0;   /* на карточке 6,7:1 */
+    --accent: #14223a;
+    --accent-foreground: #f3f5f8;
+    --destructive: #f87171;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --badge: #fbbf24;
+    --link: #6aa5ff;
+    --border: #1f2a3a;
+    --input: #283548;
+    --ring: #3b82f6;
+    --st-idea: #a78bfa;
+    --st-script: #fbbf24;
+    --st-build: #22d3ee;
+    --st-review: #60a5fa;
+    --st-ready: #4ade80;
+    --st-done: #94a3b8;
+    --chart-1: #3b82f6;
+    --chart-2: #4ade80;
+    --chart-3: #fbbf24;
+    --chart-4: #a78bfa;
+    --chart-5: #22d3ee;
+    --sidebar: #090d14;
+    --sidebar-foreground: #dfe5ee;
+    --sidebar-primary: #1f6fe0;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #131b27;
+    --sidebar-accent-foreground: #f3f5f8;
+    --sidebar-border: #1a2433;
+    --sidebar-ring: #3b82f6;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1, h2, h3 {
+    @apply font-heading;
+  }
+}

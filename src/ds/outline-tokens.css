@@ -1,0 +1,184 @@
+/* КОПИЯ site/ds/tokens.css проекта outline (снята 07.12.2026). Источник правды — там; меняется там — переносим сюда.
+   Отличие одно: убрано масштабирование корневого кегля под ширину окна (это для сайта; сервис — интерфейс, кегли постоянные). */
+/* Outline Agency — токены дизайн-системы. Единственный источник значений.
+   Сняты с утверждённой главной (перепись стилей 05.11.2026), описание и правила — ds/foundation.md, ds/CONTRACT.md.
+   Слои: примитивы → смысловые. В компонентах и страницах — только смысловые.
+   Тема секции: <section data-theme="dark">. Смысловые токены перекрашиваются сами. */
+
+:root {
+  /* ── Примитивы: цвет ─────────────────────────────── */
+  --ink-950: #0f151d;      /* основной чернильный */
+  --ink-900: #111317;      /* фон тёмных секций */
+  --ink-800: #1a1c21;      /* рамка тёмных карточек */
+  --paper-0: #ffffff;
+  --paper-50: #fafafa;     /* фон страницы */
+  --paper-100: #f4f5f7;
+  --paper-200: #eef0f3;    /* приглушённая подложка */
+  --paper-300: #ecebe8;    /* лоток «Как начинаем» */
+  --paper-400: #dcdee2;    /* рельс, линии */
+  --orange-100: #fff0e7;
+  --orange-300: #ff8a4d;   /* линия на графиках, тёмный фон */
+  --orange-400: #ff7833;   /* наведение */
+  --orange-500: #ff6414;   /* АКЦЕНТ */
+  --orange-600: #e8530b;
+  --orange-700: #d74b06;   /* кант кнопки */
+  --orange-800: #c2410c;   /* текст на orange-100 */
+  --blue-300: #7fa8f5;     /* рукописный акцент на тёмном */
+  --blue-400: #246cdf;     /* наведение */
+  --blue-500: #2878ee;     /* цвет логотипа */
+  --blue-600: #1a5fd0;     /* рукописный акцент, контактная кнопка */
+  --blue-700: #134eaf;     /* кант контактной кнопки */
+  --green-100: #d6f1df;
+  --green-300: #7ee2a0;
+  --green-700: #12703a;
+  --yellow-500: #ff9f0a;   /* показатель «можно лучше» */
+  --yellow-300: #ffc46b;
+  --star: #f2a500;         /* звёзды рейтинга */
+  --red-500: #ff453a;
+  --red-300: #ff8f87;
+  --blue-100: #eaf1fe;     /* подложка «сейчас», «стало» */
+  --blue-photo: #1f4fe0;   /* фон портретов команды, только там */
+  --chart-1: #6fa2f7;      /* линия «Просмотры» на графиках */
+  --chart-2: #8aa2e2;      /* столбики «Клики» */
+  --map-ground: #f8f7f6;   /* фон карты «Как в Яндексе» */
+
+  /* ── Шрифты ──────────────────────────────────────── */
+  --font-head: "Wix Madefor Display", "Golos Text", system-ui, sans-serif;
+  --font-body: "Geist", "Golos Text", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-script: "Caveat", cursive;
+
+  /* ── Размеры шрифта (rem: растут вместе с окном, см. html ниже) ── */
+  --fs-label: .6875rem;    /* 11 */
+  --fs-caption: .8125rem;  /* 13 */
+  --fs-sm: .9375rem;       /* 15 */
+  --fs-base: 1rem;         /* 16 */
+  --fs-lead: 1.0625rem;    /* 17 */
+  --fs-h6: 1.25rem;        /* 20 */
+  --fs-h5: 1.5rem;         /* 24 */
+  --fs-h4: 1.75rem;        /* 28 */
+  --fs-h3: 2.25rem;        /* 36 */
+  --fs-h2: 3.25rem;        /* 52 */
+  --fs-h1: 3.875rem;       /* 62 */
+  --fs-num: 4rem;          /* 64: большие цифры */
+  --fs-note: 1.625rem;     /* 26: рукописная подпись */
+  --script-k: 1.22;        /* рукописное слово крупнее заголовка */
+
+  /* ── Отступы ─────────────────────────────────────── */
+  --space-1: .25rem;      /* 4 */
+  --space-1-5: .375rem;   /* 6: внутри компонента */
+  --space-2: .5rem;       /* 8 */
+  --space-2-5: .625rem;   /* 10: внутри компонента */
+  --space-3: .75rem;      /* 12 */
+  --space-3-5: .875rem;   /* 14: внутри компонента */
+  --space-4: 1rem;        /* 16 */
+  --space-5: 1.25rem;     /* 20: зазор между карточками */
+  --space-6: 1.5rem;      /* 24 */
+  --space-8: 2rem;        /* 32 */
+  --space-10: 2.5rem;     /* 40 */
+  --space-12: 3rem;       /* 48: шапка секции → контент */
+  --space-16: 4rem;       /* 64 */
+  --space-22: 5.5rem;     /* 88: секция на телефоне */
+  --space-28: 7rem;       /* 112: секция на десктопе */
+
+  /* ── Скругления ──────────────────────────────────── */
+  --radius-xs: .5rem;      /* 8: мелкие бирки */
+  --radius-sm: .75rem;     /* 12: столбики, плашки шкалы */
+  --radius-md: .875rem;    /* 14: строка списка, поле ввода */
+  --radius-lg: 1.25rem;    /* 20: вопрос FAQ, фото */
+  --radius-xl: 2rem;       /* 32: плитка площадки */
+  --radius-frame-in: 38px; /* внутренняя панель светлой рамки */
+  --radius-frame: 48px;    /* светлая двойная рамка */
+  --radius-frame-dark-in: 42px;
+  --radius-frame-dark: 58px;
+  --radius-tray-in: 2.125rem; /* 34: карточка в лотке */
+  --radius-tray: 2.75rem;   /* 44: лоток */
+  --radius-inner-sm: 26px;  /* внутренняя панель рамки на телефоне */
+  --radius-pill: 99px;
+
+  /* ── Сетка ───────────────────────────────────────── */
+  --container: min(86rem, 92vw);
+  --gutter-mobile: max(16px, env(safe-area-inset-left, 0px));
+
+  /* ── Движение ────────────────────────────────────── */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);       /* 80 % анимаций */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1); /* галочки, появление с отскоком */
+  --spring-press: linear(0, .04, .125, .239, .358, .473, .571, .663, .739, .802, .851, .891, .922, .946, .963, .976, .985, .991, .996, .999, 1, 1.001, 1.002, 1.002, 1); /* нажатие, 225 мс */
+  --dur-fast: 200ms;
+  --dur-base: 300ms;
+  --dur-slow: 500ms;
+  --dur-reveal: 700ms;
+}
+
+/* ── Смысловые: светлая секция (по умолчанию) ───────── */
+:root, [data-theme="light"] {
+  --surface-page: var(--paper-50);
+  --surface-frame: var(--paper-0);
+  --surface-inset: rgb(37 37 37 / .025);
+  --surface-row: var(--paper-0);
+  --surface-subtle: var(--paper-200);
+  --surface-tray: var(--paper-300);
+  --action-primary: var(--orange-500);
+  --action-primary-hover: var(--orange-400);
+  --action-primary-border: var(--orange-700);
+  --action-strong: var(--ink-950);
+  --action-strong-text: var(--paper-0);
+  --action-contact: var(--blue-600);
+  --action-contact-hover: var(--blue-400);
+  --action-contact-border: var(--blue-700);
+  --text-default: var(--ink-950);
+  --text-muted: rgb(15 21 29 / .6);
+  --text-subtle: rgb(15 21 29 / .45);
+  --text-on-action: var(--paper-0);
+  --text-script: var(--blue-600);
+  --text-accent: rgb(15 21 29 / .62);   /* 16.11 (Никита: «не используй этот цвет нигде») — был orange-800 */
+  --border-default: rgb(15 21 29 / .07);
+  --border-strong: rgb(15 21 29 / .14);
+  --border-focus: var(--blue-500);
+  --grid-line: rgb(128 128 128 / .08);
+  --bg-accent: var(--orange-100);
+  --bg-success: var(--green-100);
+  --text-success: var(--green-700);
+  --bg-warning: rgb(255 159 10 / .14);
+  --text-warning: var(--yellow-500);
+  --bg-error: rgb(255 69 58 / .15);
+  --text-error: var(--red-500);
+  --shadow-row: 0 0 0 1px rgb(15 21 29 / .07), 0 6px 12px -8px rgb(15 21 29 / .18);
+  --shadow-card: 0 0 0 1px rgb(15 21 29 / .06), 0 10px 24px -14px rgb(15 21 29 / .28);
+  --shadow-card-open: 0 0 0 1px rgb(15 21 29 / .1), 0 16px 32px -24px rgb(15 21 29 / .3);
+  --shadow-frame: 0 10px 15px -3px rgb(0 0 0 / .08), 0 4px 6px -4px rgb(0 0 0 / .08);
+  --shadow-inset: inset 0 2px 4px rgb(0 0 0 / .04);
+  --shadow-btn-primary: inset 0 1px 0 rgb(255 255 255 / .38), 0 10px 20px -6px rgb(232 83 11 / .45), 0 2px 3px rgb(10 10 12 / .1);
+  --shadow-btn-contact: inset 0 1px 0 rgb(255 255 255 / .24);
+}
+
+/* ── Смысловые: тёмная секция ───────────────────────── */
+[data-theme="dark"] {
+  --surface-page: var(--ink-900);
+  --surface-frame: var(--ink-800);
+  --surface-inset: rgb(255 255 255 / .03);
+  --surface-row: rgb(255 255 255 / .07);
+  --surface-subtle: rgb(255 255 255 / .07);
+  --surface-tray: var(--ink-800);
+  --action-strong: var(--paper-0);
+  --action-strong-text: var(--ink-950);
+  --text-default: #f2f3f5;
+  --text-muted: rgb(255 255 255 / .72);
+  --text-subtle: rgb(255 255 255 / .45);
+  --text-script: var(--blue-300);
+  --text-accent: rgb(255 255 255 / .72);
+  --border-default: rgb(255 255 255 / .06);
+  --border-strong: rgb(255 255 255 / .1);
+  --grid-line: rgb(255 255 255 / .03);
+  --bg-accent: rgb(255 100 20 / .14);
+  --bg-success: rgb(52 199 89 / .14);
+  --text-success: var(--green-300);
+  --text-warning: var(--yellow-300);
+  --text-error: var(--red-300);
+  --shadow-row: inset 0 0 0 1px rgb(255 255 255 / .06);
+  --shadow-card: inset 0 0 0 1px rgb(255 255 255 / .06);
+  --shadow-card-open: inset 0 0 0 1px rgb(255 255 255 / .1);
+  --shadow-frame: 0 10px 15px -3px rgb(0 0 0 / .4), 0 4px 6px -4px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .06);
+  --shadow-inset: inset 0 2px 4px rgb(0 0 0 / .3);
+  color: var(--text-default);
+}
