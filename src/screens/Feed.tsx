@@ -212,7 +212,7 @@ function Filter({ value, set, opts, label }: { value: string; set: (v: string) =
   return (
     <Select value={value} onValueChange={set}>
       <SelectTrigger aria-label={label} className="h-10 min-w-44 bg-card text-[15px]"><SelectValue /></SelectTrigger>
-      <SelectContent>{opts.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
+      <SelectContent position="popper" align="start">{opts.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
     </Select>
   )
 }
