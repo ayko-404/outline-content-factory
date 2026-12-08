@@ -9,6 +9,7 @@ import {
   Pause, PencilLine, Play, Plus, RotateCw, Send, Trash2, TriangleAlert, Wrench, X,
 } from 'lucide-react'
 import { useItem, useStore } from '../store'
+import { download, LIVE } from '@/lib/api'
 import { cardByKey, daysSince, daysWord, ddmm, fmtX, hhmm, isMine, num, STAGES, type Item } from '../data'
 import { Block, Page, StageChip } from '@/components/app/page'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -395,7 +396,9 @@ function NextStep({ it }: { it: Item }) {
     case 'ready':
       what = it.date ? `Выложить в Instagram ${ddmm(it.date)}` : 'Выложить в Instagram'
       body = <><Button size="lg" className={wide} onClick={() => move(it.id, 'published', 'Отмечено: выложено', {}, undefined, { a: 'pub', id: it.id })}><Check />Выложил</Button>
-        {it.files[0] && <Button size="lg" variant="outline" className={wide} asChild><a href={it.files[0]} download><Download />Скачать ролик</a></Button>}</>
+        {it.files[0] && (LIVE
+          ? <Button size="lg" variant="outline" className={wide} onClick={() => download(it.files[0], `${it.id}.mp4`).catch(() => toast('Не удалось скачать ролик. Попробуй ещё раз', 'err'))}><Download />Скачать ролик</Button>
+          : <Button size="lg" variant="outline" className={wide} asChild><a href={it.files[0]} download><Download />Скачать ролик</a></Button>)}</>
       break
     case 'published':
       what = it.date ? `Вышло ${ddmm(it.date)}` : 'Вышло'

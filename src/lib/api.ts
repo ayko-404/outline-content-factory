@@ -38,7 +38,7 @@ export async function api<T = Record<string, unknown>>(path: string, init: Reque
   let r: Response
   try {
     const b = await apiBase()
-    r = await fetch(b + path, { ...init, headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json', ...(init.headers || {}) } })
+    r = await fetch(b + path, { ...init, headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1', ...(init.headers || {}) } })
   } catch (e) {
     if (!import.meta.env.VITE_API) base = ''   // туннель мог смениться — в следующий раз перечитаем api.json
     throw e instanceof ApiError ? e : new ApiError(0, 'Нет связи с сервером')
@@ -51,3 +51,15 @@ export async function api<T = Record<string, unknown>>(path: string, init: Reque
 
 // Ролики и кадры отдаёт сервер: media/… → полный адрес с токеном (тег <video> не умеет заголовки)
 export const media = (p: string | null | undefined) => (LIVE && p && p.startsWith('media/') ? `${base}/${p}?t=${encodeURIComponent(token())}` : p || null)
+
+// Скачать ролик: прямая ссылка на сервер упёрлась бы в страницу-предупреждение ngrok, а чужой адрес браузер
+// не скачивает по атрибуту download — берём файл запросом и отдаём как свой
+export async function download(url: string, name: string) {
+  const r = await fetch(url, { headers: { 'ngrok-skip-browser-warning': '1' } })
+  if (!r.ok) throw new ApiError(r.status, 'Не удалось скачать')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(await r.blob())
+  a.download = name
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
+}

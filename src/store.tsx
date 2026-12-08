@@ -110,13 +110,14 @@ function useStoreValue() {
     }
   }, [logout])
 
-  // Кто вошёл — по ссылке; данные — сразу и каждые 15 с, пока вкладка открыта
+  // Кто вошёл — по ссылке; данные — сразу, раз в минуту, пока вкладка на экране, и при возврате на вкладку
+  // (бесплатный ngrok — 20 000 запросов в месяц на всех: при 15 с одна вкладка съедала 240 в час)
   useEffect(() => {
     if (!LIVE || !s.authed) return
     api<{ user: User }>('/api/me').then(r => r.data && dispatch({ type: 'login', user: r.data.user }))
       .catch(e => { if (e instanceof ApiError && e.status === 401) logout(); else dispatch({ type: 'conn', conn: 'down' }) })
     reload(true)
-    const t = setInterval(() => { if (document.visibilityState === 'visible') reload() }, 15000)
+    const t = setInterval(() => { if (document.visibilityState === 'visible' && document.hasFocus()) reload() }, 60000)
     const v = () => { if (document.visibilityState === 'visible') reload() }
     document.addEventListener('visibilitychange', v)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', v) }
