@@ -1,4 +1,4 @@
-// Сегодня: что мне делать. Сверху — 4 цифры (твой ход, кого ждём, что собирается, запас выходов),
+// Сегодня: что мне делать. Сверху — 4 цифры (ждут тебя, кого ждём, что собирается, запас выходов),
 // ниже — карточки задач по шагам, у каждой одна главная кнопка. Сбои и вопросы завода — первыми, красным.
 // Экран один для всех: «твой ход» — шаги того, кто вошёл (Никита 07.12: «сервис, а не индивидуальные различия»)
 import { useState } from 'react'
@@ -114,7 +114,7 @@ export default function Today() {
       <PageHeader title={<>Сегодня <span className="font-normal text-muted-foreground">· {NOW.getDate()} декабря</span></>} />
 
       <Kpis>
-        <Kpi icon={MousePointerClick} tone="blue" label="Твой ход" value={total} sub={total ? plural(total, ['задача ниже', 'задачи ниже', 'задач ниже']) : undefined} />
+        <Kpi icon={MousePointerClick} tone="blue" label="Ждут тебя" value={total} sub={total ? plural(total, ['задача ниже', 'задачи ниже', 'задач ниже']) : undefined} />
         <Kpi icon={Clock} tone="amber" label={`Ждём ${others}`} value={waiting.length} sub={waiting.length ? `дольше всех — ${daysWord(oldest)}` : 'никого не ждём'} onClick={() => nav('/board')} />
         <Kpi icon={Factory} tone="cyan" label="Завод собирает" value={running.length} sub={running[0]?.title || 'сейчас ничего'} onClick={() => nav('/board')} />
         <Kpi icon={CalendarCheck} tone="green" label="Выходы стоят до" value={until ? ddmm(until) : '—'} sub={until ? `запас ${daysWord(reserve)}` : 'в плане пусто'} onClick={() => nav('/board')} />

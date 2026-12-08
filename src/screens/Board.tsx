@@ -28,7 +28,7 @@ export default function Board() {
     const mine = !done && mineOf(it)
     const img = it.cover || it.poster
     const who = STAGES[it.stage].who
-    const turn = mine ? 'Твой ход' : who === 'factory' ? 'Завод' : who === 'ivan' ? 'Ждём Ивана' : who === 'nikita' ? 'Ждём Никиту' : null
+    const turn = mine ? 'Ждут тебя' : who === 'factory' ? 'Завод' : who === 'ivan' ? 'Ждём Ивана' : who === 'nikita' ? 'Ждём Никиту' : null
     const hook = !img && !done ? firstHook(it.script?.text) : null
     return (
       <div key={it.id} role="link" tabIndex={0} onClick={() => open(it)} onKeyDown={e => { if (e.key === 'Enter') open(it) }}
@@ -61,7 +61,7 @@ export default function Board() {
       <PageHeader title="Доска" actions={
         <ToggleGroup type="single" variant="outline" aria-label="Что показать" value={only} onValueChange={v => v && setOnly(v as 'all' | 'mine')}>
           <ToggleGroupItem value="all" className="h-9 px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Все</ToggleGroupItem>
-          <ToggleGroupItem value="mine" className="h-9 px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Мой ход{myCount ? ` · ${myCount}` : ''}</ToggleGroupItem>
+          <ToggleGroupItem value="mine" className="h-9 px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Ждут меня{myCount ? ` · ${myCount}` : ''}</ToggleGroupItem>
         </ToggleGroup>
       } />
       <div className="-mx-1 grid h-[calc(100svh-8.5rem)] grid-cols-[repeat(6,minmax(240px,1fr))] gap-3 overflow-x-auto px-1 pb-2">

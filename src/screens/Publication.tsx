@@ -313,7 +313,7 @@ function NextStep({ it }: { it: Item }) {
   // обложки ещё нет или её переделывают — ход завода, а не человека
   const who = it.stage === 'cover' && (!it.cover || it.coverFix) ? 'factory' : STAGES[it.stage].who
   const mine = isMine(who, s.user)
-  const whoName = who === 'ivan' ? 'Ивана' : who === 'nikita' ? 'Никиты' : ''
+  const whoName = who === 'ivan' ? 'Ивана' : who === 'nikita' ? 'Никиту' : ''
   const d = daysSince(it.since)
 
   const FixBox = ({ placeholder, send, label }: { placeholder: string; send: (t: string) => void; label: string }) => (
@@ -418,8 +418,8 @@ function NextStep({ it }: { it: Item }) {
       <section className={cn('rounded-xl border bg-card p-5', mine && it.stage !== 'published' && 'border-primary/60', it.failed && 'border-destructive/60')}>
         <div className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.08em] uppercase">
           {it.failed ? <span className="flex items-center gap-1.5 text-destructive"><TriangleAlert className="size-4" />Нужен человек</span>
-            : mine ? <span className="text-link">Твой ход</span>
-            : <span className="text-muted-foreground">{who === 'factory' ? 'Работает завод' : whoName ? `Ход ${whoName}` : 'Статус'}</span>}
+            : mine ? <span className="text-link">Ждут тебя</span>
+            : <span className="text-muted-foreground">{who === 'factory' ? 'Работает завод' : whoName ? `Ждём ${whoName}` : 'Статус'}</span>}
           {who && d > 0 && <span className="ml-auto font-normal tracking-normal normal-case text-muted-foreground">ждёт {daysWord(d)}</span>}
         </div>
         <p className="text-lg leading-snug font-semibold">{what}</p>
