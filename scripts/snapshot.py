@@ -63,8 +63,36 @@ def fmt_short(f):
     return next((v for k, v in FMT if k in f), "Другое" if f else "")
 
 
+# С 08.12 формат размечает разведка из двух закрытых списков (bot/scout.py SHOTS, MOVES); FMT выше — для старых карточек без разметки.
+# «Снимем сами» — то, что делаем без актёров и съёмок: двойник Ивана, запись экрана, карусель, текст
+DIY = {"Говорящая голова", "Голова + экран", "Запись экрана", "Карусель", "Текстовый пост"}
+
+
 # Подборка по пометке в watch.json: «реф Ивана», «эталон Никиты», «конкурент», «наш аккаунт»
+# Подборка аккаунта разведки — по началу подписи: «реф Ивана: …», «реф Никиты: …» («эталон Никиты»), «конкурент: …», «наш аккаунт …».
+# Сайт меняет подборку, переписывая это начало (bot/web.py, watch_group); бот и разведка читают подпись как раньше.
+# Без такого начала — по словам в подписи (старые записи)
+PREFIX = {"ivan": "реф Ивана", "nikita": "реф Никиты", "competitor": "конкурент"}
+GROUP_KEY = {"Рефы Ивана": "ivan", "Рефы Никиты": "nikita", "Конкуренты": "competitor"}
+CANON = {"реф ивана": "реф Ивана", "реф никиты": "реф Никиты", "эталон никиты": "эталон Никиты", "конкурент": "конкурент", "наш аккаунт": "наш аккаунт"}
+PFX = re.compile(r"^\s*(реф ивана|реф никиты|эталон никиты|конкурент|наш аккаунт)(?![а-яё])\s*[:·—–-]?\s*", re.I)
+
+
+def split_note(note):
+    """Подпись → (начало-подборка в каноническом виде или '', описание)."""
+    m = PFX.match(note or "")
+    return (CANON[m.group(1).lower()], note[m.end():].strip()) if m else ("", (note or "").strip())
+
+
+def join_note(word, desc):
+    return f"{word}: {desc}" if desc else word
+
+
 def group(note):
+    word, _ = split_note(note)
+    if word:
+        return {"реф Ивана": "Рефы Ивана", "реф Никиты": "Рефы Никиты", "эталон Никиты": "Рефы Никиты",
+                "конкурент": "Конкуренты", "наш аккаунт": "Наш аккаунт"}[word]
     n = (note or "").lower()
     if "наш" in n:
         return "Наш аккаунт"
@@ -86,6 +114,16 @@ def last_ts(log):
 class FileMedia:
     """Медиа для статичного снимка: сразу сжимает в app/public/media/."""
     video, frame, image = staticmethod(video), staticmethod(frame), staticmethod(image)
+
+
+def post_slides(i) -> list[Path]:
+    """Слайды карусели: файлы из плана, иначе png/NN.png из единственной папки our-documents/carousels/<№>-*/."""
+    files = [ROOT / f for f in (i.get("files") or []) if (ROOT / f).exists()]
+    if files:
+        return files
+    m = re.search(r"№\s*(\d+)", i.get("title") or "")
+    dirs = sorted((ROOT / "our-documents" / "carousels").glob(f"{int(m.group(1)):02d}-*/png")) if m else []
+    return sorted(dirs[0].glob("[0-9][0-9].png")) if len(dirs) == 1 else []
 
 
 def build(media=FileMedia):
@@ -112,17 +150,38 @@ def build(media=FileMedia):
         it["files"], it["cover"] = [], None
         # черновики ролика, который ещё не вышел, и готовая обложка — настоящие файлы из плана
         # (без этого плеер пустой: «тут не грузится», Иван 07.12)
+        # карусель — слайды из плана; нет в плане — из папки по номеру «№N» (только если папка одна: у №3 их две)
+        # (у вышедшей №10 страница была пустой, Никита 08.12)
+        if i.get("type") == "post":
+            it["files"] = [image(p, f"{i['id']}-slide-{p.stem}-{int(p.stat().st_mtime)}.jpg", width=720) for p in post_slides(i)]
+        it["thoughts"] = [{"at": t.get("at"), "who": t.get("who") or "", "text": t.get("text") or "", "voice": bool(t.get("voice"))}
+                          for t in i.get("thoughts") or [] if (t.get("text") or "").strip()]   # мысли к теме — видно на странице ролика
+        it["drive"] = i.get("drive_url") or None   # исходники для публикации — оригинал, не сжатая копия сайта
+        it["instagram"] = i.get("instagram") or None
+        it["stats"] = i.get("stats") or None
         if i.get("type") == "reel":
             if i.get("stage") != "published":
-                it["files"] = [video(ROOT / f, Path(f).name) for f in (i.get("files") or []) if (ROOT / f).exists()]
+                # 1080 px — как выйдет в Instagram: по 540 px качество не оценить (Иван 08.12: «качество ужасное… это 480р»)
+                it["files"] = [video(ROOT / f, f"{Path(f).stem}-{int((ROOT / f).stat().st_mtime)}-hd.mp4", width=1080, crf=24)
+                               for f in (i.get("files") or []) if (ROOT / f).exists()]
             if i.get("cover") and (ROOT / i["cover"]).exists():
-                it["cover"] = image(ROOT / i["cover"], f"{i['id']}-{Path(i['cover']).stem}-{int((ROOT / i['cover']).stat().st_mtime)}.jpg")
+                it["cover"] = image(ROOT / i["cover"], f"{i['id']}-{Path(i['cover']).stem}-{int((ROOT / i['cover']).stat().st_mtime)}-720.jpg", width=720)
+                # Кто одобрил обложку — по журналу; «утверждена» без имени Иван прочитал как своё одобрение (08.12)
+                log = " ".join(str(x) for x in i.get("log") or [])
+                it["coverBy"] = "Иван" if "обложка ок Ивана" in log else "Никита" if "обложка ок Никиты" in log else None
+                # Варианты, которые ушли Ивану вдобавок («Ивану ещё вариант обложки … (cover_X.jpg)»)
+                alts = []
+                for fn in re.findall(r"Ивану ещё вариант обложки[^(]*\((cover_[\w-]+\.jpg)\)", log):
+                    f = (ROOT / i["cover"]).parent / fn
+                    if f.exists() and fn not in [a[0] for a in alts]:
+                        alts.append((fn, image(f, f"{i['id']}-{f.stem}-{int(f.stat().st_mtime)}-720.jpg", width=720)))
+                it["coverAlt"] = [a[1] for a in alts]
         out_items.append(it)
 
     by_id = {x["id"]: x for x in out_items}
     # черновики i8 (две версии хука) и обложка i7 — настоящие файлы проекта
     if "i8" in by_id:
-        by_id["i8"]["files"] = [video(ROOT / "our-documents" / "reels" / f"i8-hook{n}-draft2.mp4", f"i8-hook{n}.mp4") for n in (1, 2)]
+        by_id["i8"]["files"] = [video(ROOT / "our-documents" / "reels" / f"i8-hook{n}-draft2.mp4", f"i8-hook{n}-hd.mp4", width=1080, crf=24) for n in (1, 2)]
         by_id["i8"]["poster"] = frame(ROOT / "our-documents" / "reels" / "i8-hook1-draft2.mp4", "i8-poster.jpg", at=0.5, width=540)
 
     out_cards = []
@@ -133,12 +192,28 @@ def build(media=FileMedia):
         card["caption"] = (c.get("caption") or "")[:600]
         card["transcript"] = (c.get("transcript") or "")[:1500]
         card["analysis"] = c.get("analysis") or {}
-        card["fmt"] = fmt_short(card["analysis"].get("format"))
+        a = card["analysis"]
+        card["fmt"] = (a.get("shot") or "") if "shot" in a else fmt_short(a.get("format"))
+        card["move"] = a.get("move") or ""
+        card["diy"] = card["fmt"] in DIY
         card["group"] = group(notes.get(c["account"]) or c.get("note"))
         card["created"] = (c.get("created") or "")[:10] or None
-        card["thumb"] = frame(src, f"feed-{code}.jpg") if src.exists() else None
-        card["video"] = video(src, f"feed-{code}.mp4", width=360, crf=34) if src.exists() and c["key"] == "instagram:DgSmWTzOyIl" else None
+        # обложка — кадр ролика; нет ролика (фото, карусель, не скачалось) — картинка поста, её сохраняет разведка (scout.py save_thumb)
+        # картинки поста нет вовсе (текст, видео, которое Telegram в вебе не показывает) — аватар автора: avatar=True, сайт рисует обложку из него
+        pic = ROOT / "bot" / "data" / "scout" / "thumb" / f"{c['platform']}_{code}.jpg"
+        ava = pic.with_name(f"{c['platform']}_{code}.avatar.jpg")
+        card["thumb"] = (frame(src, f"feed-{code}.jpg") if src.exists() else image(pic, f"feed-{code}-pic.jpg", width=360) if pic.exists()
+                         else image(ava, f"feed-{code}-ava.jpg", width=320) if ava.exists() else None)
+        card["avatar"] = not src.exists() and not pic.exists() and ava.exists()
+        # ролик смотрится прямо на сайте (Никита 08.12: «не переходя в инсту»); сжимается при первом просмотре
+        card["video"] = video(src, f"feed-{code}-720.mp4", width=720, crf=24) if src.exists() else None   # 480 — «качество ужасное» (Иван 08.12)
+        # карусель — все слайды, их сохраняет разведка (scout.py save_media)
+        card["slides"] = [image(p, f"feed-{code}-{p.stem[-2:]}.jpg", width=720)
+                          for p in sorted(pic.parent.glob(f"{c['platform']}_{code}-[0-9][0-9].jpg"))] if not src.exists() else []
         card["in_plan"] = next((x["id"] for x in out_items if x.get("scout") == c["key"]), None)
+        # кто отправил в идеи: разведка сама (своих идей мало) или человек кнопкой (в журнале карточки «Имя · take»)
+        took = next((l.split(" · ")[1] for l in reversed(c.get("log") or []) if l.endswith("· take") and l.count(" · ") >= 2), None)
+        card["by"] = "Разведка" if c.get("status") == "auto_idea" else {"Ivan": "Иван"}.get(took, took)
         out_cards.append(card)
 
     hist = json.loads((ROOT / "bot" / "data" / "scout" / "history.json").read_text())
@@ -156,6 +231,13 @@ def build(media=FileMedia):
         m = re.search(r"/p/([^/]+)/", i.get("instagram") or "")
         if m:
             by_code[m.group(1)] = i
+    def own_slide(i, code):
+        """Картинка нашего поста в «Мониторе», когда ролика нет: карусель — первый слайд, рилс — утверждённая обложка."""
+        sl = post_slides(i) if i.get("type") == "post" else []
+        if sl:
+            return image(sl[0], f"own-{code}-s1.jpg", width=360)
+        cov = ROOT / i["cover"] if i.get("cover") else None
+        return image(cov, f"own-{code}-cover-{int(cov.stat().st_mtime)}.jpg", width=360) if cov and cov.exists() else None
     own_posts = []
     for code, m in acc.get("posts", {}).items():
         it = by_code.get(code) or {}
@@ -166,13 +248,18 @@ def build(media=FileMedia):
             "type": "reel" if m.get("video") else "post", "likes": m.get("likes"), "comments": m.get("comments"), "views": m.get("views"),
             "seen": (m.get("last_seen") or "")[:10], "id": it.get("id"), "title": it.get("title") or (m.get("caption") or "").split("\n")[0][:90],
             "rubric": RUBRICS.get(it.get("rubric"), ""),
-            "thumb": frame(src, f"own-{code}.jpg") if src.exists() else None})
+            "thumb": frame(src, f"own-{code}.jpg") if src.exists() else own_slide(it, code)})
     own_posts.sort(key=lambda x: x["date"] or "", reverse=True)
+    for p in own_posts:
+        if p["id"] in by_id and p["likes"] is not None:
+            by_id[p["id"]]["stats"] = {"likes": p["likes"], "comments": p["comments"], "views": p["views"], "at": p["seen"]}
     daily_p = ROOT / "bot" / "data" / "scout" / "own_daily.json"
     daily = json.loads(daily_p.read_text()).get(OWN_IG, {}) if daily_p.exists() else {}
 
     snap = {"generated": datetime.now(ZoneInfo("Europe/Moscow")).strftime("%Y-%m-%d %H:%M"), "items": out_items, "cards": out_cards,
-            "scout": {"posts": posts, "sources": sources, "last_day": last_day, "new_last_day": seen.count(last_day) if last_day else 0},
+            "scout": {"posts": posts, "sources": sources, "last_day": last_day, "new_last_day": seen.count(last_day) if last_day else 0,
+                      "watch": [{"plat": plat, "acc": a, "note": n, "desc": split_note(n)[1], "group": group(n)} for plat in ("instagram", "telegram")
+                                for a, n in watch.get(plat, {}).items()]},
             "own": {"account": OWN_IG, "followers": acc.get("followers"), "checked": (acc.get("checked") or "")[:10],
                     "posts": own_posts, "daily": daily}}
     return snap

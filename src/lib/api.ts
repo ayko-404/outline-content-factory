@@ -63,3 +63,21 @@ export async function download(url: string, name: string) {
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
 }
+
+// Мысли голосом с сайта: запись из браузера → сервер расшифровывает тем же whisper, что голосовые в боте (bot/web.py → h_voice)
+export async function uploadVoice(id: string, blob: Blob): Promise<string> {
+  let r: Response
+  try {
+    const b = await apiBase()
+    r = await fetch(`${b}/api/voice?id=${encodeURIComponent(id)}`, {
+      method: 'POST', body: blob,
+      headers: { Authorization: `Bearer ${token()}`, 'Content-Type': blob.type || 'audio/webm', 'ngrok-skip-browser-warning': '1' },
+    })
+  } catch {
+    if (!import.meta.env.VITE_API) base = ''
+    throw new ApiError(0, 'Нет связи с сервером — запись не ушла')
+  }
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok || !data.ok) throw new ApiError(r.status, data.error || `Ошибка ${r.status}`, data)
+  return String(data.text || '')
+}

@@ -1,28 +1,25 @@
-// Оболочка сервиса — как у «Вирро»: меню слева (активный пункт залит синим), без шапки и служебных строк.
+// Оболочка сервиса — по рефу Никиты Revolut (08.12): узкая полоса меню слева (components/app/menus.tsx), без шапки и служебных строк.
 // Панель прототипа — кнопкой в углу, не часть сервиса (ad-hoc, ds/CONTRACT.md)
 import { useEffect, useState } from 'react'
-import { HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarCheck, Flame, Kanban, LayoutDashboard, Lightbulb, LoaderCircle, LogOut, Moon, Sun, TriangleAlert, WifiOff } from 'lucide-react'
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { LoaderCircle, TriangleAlert, WifiOff } from 'lucide-react'
 import { StoreProvider, useStore, type Conn, type User } from './store'
-import { isMine, SNAP, STAGES, USERS, type Mode } from './data'
+import { SNAP, USERS, type Mode } from './data'
 import { applyTheme, readTheme, type Theme } from './lib/theme'
 import { LIVE } from './lib/api'
 import Today from './screens/Today'
 import Board from './screens/Board'
+import Plan from './screens/Plan'
 import Publication from './screens/Publication'
 import Ideas from './screens/Ideas'
 import Monitor from './screens/Monitor'
 import Feed from './screens/Feed'
 import Login from './screens/Login'
-import Logo from './ds/Logo'
+import { AppRail } from '@/components/app/menus'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarInset,
-  SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider,
-} from '@/components/ui/sidebar'
 import { cn } from '@/lib/utils'
 
 function Seg({ on, onClick, children, title }: { on?: boolean; onClick: () => void; children: React.ReactNode; title?: string }) {
@@ -91,66 +88,6 @@ function Banner() {
   )
 }
 
-const NAV = [
-  { to: '/today', label: 'Сегодня', icon: CalendarCheck },
-  { to: '/board', label: 'Доска', icon: Kanban },
-  { to: '/ideas', label: 'Идеи', icon: Lightbulb },
-  { to: '/feed', label: 'Лента вирусных', icon: Flame },
-  { to: '/monitor', label: 'Монитор', icon: LayoutDashboard },
-]
-
-function AppSidebar({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
-  const { s, dispatch, logout } = useStore()
-  const nav = useNavigate()
-  const loc = useLocation()
-  // Счётчик — сколько ждёт твоего решения. Сбои и вопросы завода — общие
-  const blocked = new Set(s.questions.flatMap(q => q.blocks))
-  const mine = s.items.filter(i => ((i.stage !== 'idea' && isMine(STAGES[i.stage].who, s.user)) || i.failed) && !blocked.has(i.id)).length + s.questions.length
-  const counts: Record<string, number> = {
-    '/today': mine,
-    '/ideas': s.items.filter(i => i.stage === 'idea').length,
-    '/feed': s.cards.filter(c => c.status === 'sent' && !c.in_plan).length,
-  }
-  const active = (to: string) => loc.pathname.startsWith(to) || (to === '/board' && loc.pathname.startsWith('/p/'))
-  return (
-    <Sidebar collapsible="none" className="sticky top-0 h-svh w-(--sidebar-width) shrink-0 border-r">
-      <SidebarHeader className="px-5 pt-6 pb-5">
-        <NavLink to="/today" className="flex flex-col gap-1" aria-label="Контент-завод Outline">
-          <Logo className="h-5 w-[98px] shrink-0 text-foreground" />
-          <span className="text-xs text-muted-foreground">контент-завод</span>
-        </NavLink>
-      </SidebarHeader>
-      <SidebarContent className="px-2">
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
-              {NAV.map(({ to, label, icon: Icon }) => (
-                <SidebarMenuItem key={to}>
-                  <SidebarMenuButton asChild isActive={active(to)} size="lg"
-                    className="h-11 gap-3 px-3 text-[15px] data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary [&>svg]:size-[18px]!">
-                    <NavLink to={to}><Icon /><span>{label}</span></NavLink>
-                  </SidebarMenuButton>
-                  {counts[to] > 0 && (
-                    <SidebarMenuBadge className="top-3 right-2.5 h-5 min-w-5 rounded-full bg-badge px-1.5 text-[11px] font-semibold text-black tabular-nums peer-data-[active=true]/menu-button:text-black">{counts[to]}</SidebarMenuBadge>
-                  )}
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter className="border-t px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="mr-auto truncate text-sm font-medium">{USERS[s.user].name}</span>
-          {LIVE && <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>}
-          <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Выйти" title="Выйти" onClick={() => { if (LIVE) logout(); else dispatch({ type: 'logout' }); nav('/login') }}><LogOut /></Button>
-        </div>
-      </SidebarFooter>
-    </Sidebar>
-  )
-}
-
 function Shell({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
   const { s } = useStore()
   const loc = useLocation()
@@ -163,26 +100,27 @@ function Shell({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void
         : <LoaderCircle className="size-6 animate-spin text-muted-foreground" aria-label="Загружаю" />}
     </div>
   )
+  // Плашка демо: Иван 07.12 дважды принял прототип за рабочий сервис — в демо она всегда видна
+  const demo = !LIVE && <div className="sticky top-0 z-30 border-b border-warning/30 bg-warning/15 px-6 py-2 text-center text-sm text-warning">
+    <b className="font-semibold">Прототип будущего сервиса.</b> Данные — копия бота на {SNAP.generated.slice(8, 10)}.{SNAP.generated.slice(5, 7)} {SNAP.generated.slice(11, 16)}, кнопки никуда не отправляют. Работаем по-прежнему в боте.
+  </div>
+  const routes = (
+    <Routes>
+      <Route path="/today" element={<Today />} />
+      <Route path="/board" element={<Board />} />
+      <Route path="/plan" element={<Plan />} />
+      <Route path="/p/:id" element={<Publication />} />
+      <Route path="/ideas" element={<Ideas />} />
+      <Route path="/feed/*" element={<Feed />} />
+      <Route path="/monitor" element={<Monitor />} />
+      <Route path="*" element={<Navigate to="/today" replace />} />
+    </Routes>
+  )
   return (
-    <SidebarProvider style={{ '--sidebar-width': '16rem' } as React.CSSProperties}>
-      <AppSidebar theme={theme} setTheme={setTheme} />
-      <SidebarInset className="min-w-0">
-        {/* Иван 07.12 дважды принял прототип за рабочий сервис — в демо плашка всегда видна */}
-        {!LIVE && <div className="sticky top-0 z-30 border-b border-warning/30 bg-warning/15 px-6 py-2 text-center text-sm text-warning">
-          <b className="font-semibold">Прототип будущего сервиса.</b> Данные — копия бота на {SNAP.generated.slice(8, 10)}.{SNAP.generated.slice(5, 7)} {SNAP.generated.slice(11, 16)}, кнопки никуда не отправляют. Работаем по-прежнему в боте.
-        </div>}
-        <Banner />
-        <Routes>
-          <Route path="/today" element={<Today />} />
-          <Route path="/board" element={<Board />} />
-          <Route path="/p/:id" element={<Publication />} />
-          <Route path="/ideas" element={<Ideas />} />
-          <Route path="/feed/*" element={<Feed />} />
-          <Route path="/monitor" element={<Monitor />} />
-          <Route path="*" element={<Navigate to="/today" replace />} />
-        </Routes>
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="flex min-h-svh">
+      <AppRail theme={theme} setTheme={setTheme} />
+      <main className="min-w-0 flex-1">{demo}<Banner />{routes}</main>
+    </div>
   )
 }
 

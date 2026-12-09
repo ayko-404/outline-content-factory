@@ -30,11 +30,35 @@ export interface Item {
   files: string[]
   cover: string | null
   poster?: string | null
+  instagram?: string | null   // ссылка на вышедший пост
+  stats?: { likes?: number | null; comments?: number | null; views?: number | null; at?: string } | null
   // только в вебе
   failed?: string
   running?: string
   fromBot?: string
   coverFix?: string
+  drive?: string | null        // папка на Диске с исходниками (оригинал ролика, обложка, подпись)
+  coverBy?: string | null      // кто одобрил обложку — по журналу (Никита / Иван)
+  coverAlt?: string[]          // ещё варианты обложки, которые ушли Ивану
+  thoughts?: Thought[]         // мысли к теме (голосом или текстом) — из бота и с сайта
+  build?: Build        // только «Сборка»: шаг и кого ждём (сервер, bot/web.py → build_info)
+}
+
+// Сборка по шагам (Никита 08.12, реф — шаблон «Контент-база» @valery_alexeev: «видно, на каком этапе и кого ждём»).
+// look — Иван выбирает образ (сайт или бот, до 30 мин); queue — в очереди; prep…send — завод; stuck — не дошла, ждём Никиту
+export type BuildStep = 'look' | 'queue' | 'prep' | 'voice' | 'twin' | 'edit' | 'qa' | 'send' | 'stuck'
+export interface Build { step: BuildStep; wait: 'ivan' | 'nikita' | 'factory'; until?: string; since?: string | null; kind?: 'build' | 'edit'; looks?: Look[] }
+// образ двойника для съёмки: фото-превью, ⭐ — что предлагает завод (соседние ролики в других образах)
+export interface Look { key: string; name: string; img: string | null; rec: boolean }
+export interface Thought { at: string; who: string; text: string; voice?: boolean }
+// Шаги, которые видит человек; prep и send — внутри соседних
+export const BUILD_STEPS: { id: BuildStep; label: string }[] = [
+  { id: 'voice', label: 'Голос' }, { id: 'twin', label: 'Двойник' }, { id: 'edit', label: 'Монтаж' }, { id: 'qa', label: 'Контроль' },
+]
+export function buildIndex(b: Build | undefined): number {
+  const order: BuildStep[] = ['prep', 'voice', 'twin', 'edit', 'qa', 'send']
+  const k = b ? order.indexOf(b.step) : -1
+  return b?.step === 'send' ? BUILD_STEPS.length : Math.max(-1, k - 1)
 }
 
 export interface Analysis {
@@ -61,10 +85,15 @@ export interface Card {
   transcript: string
   analysis: Analysis
   thumb: string | null
+  by?: string | null    // кто отправил в идеи: «Разведка» (сама) или имя
+  slides?: string[]     // карусель — все слайды (листать в разборе)
+  avatar?: boolean      // thumb — аватар автора: у поста нет картинки (обложку рисует Cover в ленте)
   video: string | null
   in_plan: string | null
-  fmt: string          // короткий формат для фильтра: «Говорящая голова», «Анимация»…
-  group: string        // подборка: «Рефы Ивана», «Рефы Никиты», «Конкуренты», «Наш аккаунт»
+  fmt: string          // как снято — из закрытого списка разведки (bot/scout.py SHOTS): «Говорящая голова», «Голова + экран»…
+  move: string         // приём — из закрытого списка (MOVES): «Кейс с цифрами», «Разбор ошибки»…
+  diy: boolean         // можем снять сами (двойник, экран, карусель) — в интерфейсе не показываем (Никита 08.12: «нафига нужна?»)
+  group: string        // подборка: «Рефы Ивана», «Конкуренты», «Наш аккаунт»
   created: string | null // когда разведка нашла выброс
 }
 
@@ -82,12 +111,21 @@ export interface Own {
 // Вопрос завода; blocks — публикации, которые стоят из-за него (показываются в той же карточке)
 export interface Question { id: string; text: string; options: { label: string; retry?: boolean }[]; blocks: string[]; demo?: boolean }
 
-interface Snapshot { generated: string; items: Item[]; cards: Card[]; scout: { posts: number; sources: number; last_day: string | null; new_last_day: number }; own: Own }
+// За кем следит разведка (bot/data/scout/watch.json): площадка, аккаунт, пометка, подборка
+export interface Watch { plat: 'instagram' | 'telegram'; acc: string; note: string; desc: string; group: string }  // desc — подпись без начала-подборки
+interface Snapshot { generated: string; items: Item[]; cards: Card[]; scout: { posts: number; sources: number; last_day: string | null; new_last_day: number; watch?: Watch[] }; own: Own }
 export const SNAP = snap as unknown as Snapshot
 export const NOW = new Date(SNAP.generated.replace(' ', 'T'))
 
+// Чей ход у публикации: этап + уточнения (образ в сборке — Иван; сборка застряла — Никита; обложки ещё нет — завод)
+export function whoOf(it: Item): Who {
+  if (it.stage === 'production' && (it.build?.wait === 'ivan' || it.build?.wait === 'nikita')) return it.build.wait
+  if (it.stage === 'cover' && (!it.cover || it.coverFix)) return 'factory'
+  return STAGES[it.stage].who
+}
+
 export const STAGES: Record<Stage, { label: string; who: Who; group: number }> = {
-  idea: { label: 'Идея на отборе', who: 'nikita', group: 0 },
+  idea: { label: 'Идея на отборе', who: 'ivan', group: 0 },   // Никита 08.12: «я не эксперт по соцсетям» — темы выбирает Иван
   thoughts: { label: 'Ждём мысли Ивана', who: 'ivan', group: 1 },
   writing: { label: 'Пишем сценарий', who: 'factory', group: 1 },
   script_nikita: { label: 'Сценарий у Никиты', who: 'nikita', group: 1 },
@@ -149,7 +187,7 @@ export function stageLabel(stage: Stage, user: User): string {
 
 export function waitLabel(it: Item, user: User): string {
   if (it.stage === 'published') return it.date ? `вышло ${ddmm(it.date)}` : 'вышло'
-  const who = STAGES[it.stage].who
+  const who = whoOf(it)
   if (!who) return ''
   const d = daysSince(it.since)
   const dd = d === 0 ? 'сегодня' : daysWord(d)
@@ -219,6 +257,18 @@ export function initialItems(mode: Mode): Item[] {
       i.stage = 'production'; i.since = '2026-12-04 17:47'
       i.failed = 'двойник тела не снят — в HeyGen 3 кредита из 1000, сброс 05.12 19:17 МСК'
     }
+    // сборка по шагам: одна идёт (двойник), другая ждёт выбора образа от Ивана
+    if (i.id === 'i20') { i.stage = 'production'; i.since = '2026-12-07 20:40'; i.date = '2026-12-10'; i.build = { step: 'twin', wait: 'factory', since: '2026-12-07 20:41', kind: 'build' } }
+    if (i.id === 'i31') {
+      i.stage = 'production'; i.since = '2026-12-07 21:05'; i.date = '2026-12-11'
+      i.build = { step: 'look', wait: 'ivan', until: '21:35', looks: [
+        { key: 'c195', name: 'Чёрная футболка · светлая комната', img: 'media/look-c195.jpg', rec: true },
+        { key: 'kurtka', name: 'Чёрная куртка · тёмная комната', img: 'media/look-kurtka.jpg', rec: false },
+        { key: 'c079cap', name: 'Бордовая кепка · диван', img: 'media/look-c079cap.jpg', rec: false },
+      ] }
+    }
+    // мысли к теме: одна тема ждёт голос Ивана
+    if (i.id === 'i53') { i.stage = 'thoughts'; i.since = '2026-12-08 10:20'; i.thoughts = [] }
   }
   return items
 }
@@ -235,3 +285,9 @@ export function initialQuestions(mode: Mode): Question[] {
     options: [{ label: 'Ждём сброса' }, { label: 'Докупил — повторить', retry: true }],
   }]
 }
+
+// Лента вирусных: наш аккаунт в неё не идёт (он в «Мониторе»), новыми считаем только «подходит нам» от 8 (Никита 08.12)
+export const FIT_MIN = 8
+// Пост без текста и расшифровки разведка не разобрала («Нет исходных данных для темы») — в ленте ему делать нечего
+export const inFeed = (c: Card) => c.group !== 'Наш аккаунт' && c.status !== 'own' && !/нет исходных данных/i.test(c.analysis.idea_title || '')
+export const isFresh = (c: Card) => inFeed(c) && c.status === 'sent' && !c.in_plan && (c.analysis.fit ?? 0) >= FIT_MIN

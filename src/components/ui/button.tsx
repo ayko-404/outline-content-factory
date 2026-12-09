@@ -18,6 +18,8 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // Никита 09.12: «Ок» — зелёная, чтобы сразу было видно одобрение
+        success: "bg-success text-success-foreground hover:bg-success/85",
         // Outline: оранжевая — одно главное решение на экран (ds/CONTRACT.md)
       },
       size: {

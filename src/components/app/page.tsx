@@ -3,7 +3,7 @@
 import type { ComponentType, ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import { TONE, type Col } from '@/lib/stage'
+import { ICON, TONE, type Col } from '@/lib/stage'
 
 export function Page({ className, children }: { wide?: boolean; className?: string; children: ReactNode }) {
   return <div className={cn('w-full max-w-[1680px] px-6 py-7 lg:px-10', className)}>{children}</div>
@@ -30,7 +30,7 @@ export function Section({ title, count, action, tone, className, children }: { t
     <section className={cn('mb-10', className)}>
       {title && (
         <div className="mb-4 flex items-center gap-2.5">
-          {tone && <span className={cn('size-2.5 rounded-full', TONE[tone].dot)} />}
+          {tone && <StageIcon col={tone} className="size-[18px]" />}
           <h2 className="text-lg font-semibold">{title}</h2>
           {count ? <Count n={count} /> : null}
           {action && <div className="ml-auto">{action}</div>}
@@ -95,11 +95,17 @@ export function Block({ icon: I, label, tone, action, className, children }: { i
   )
 }
 
-// Плашка этапа: цветная точка и название
+// Иконка этапа цветом этапа: лампочка, лист, завод, глаз, «отправить», галочка
+export function StageIcon({ col, className }: { col: Col; className?: string }) {
+  const I = ICON[col]
+  return <I aria-hidden className={cn('size-3.5 shrink-0', TONE[col].text, className)} strokeWidth={2.25} />
+}
+
+// Плашка этапа: иконка и название
 export function StageChip({ col, children, className }: { col: Col; children: ReactNode; className?: string }) {
   return (
     <span className={cn('inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium', TONE[col].bg, TONE[col].text, className)}>
-      <span className={cn('size-1.5 rounded-full', TONE[col].dot)} />{children}
+      <StageIcon col={col} className="size-3" />{children}
     </span>
   )
 }

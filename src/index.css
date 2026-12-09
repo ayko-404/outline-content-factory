@@ -1,6 +1,8 @@
-/* Тема сервиса — по референсу «Вирро» (Никита 07.12.2026: «сделай как на референсе»): тёмно-синий фон, карточки светлее фона,
-   один яркий акцент — синий Outline, цвет у каждого этапа конвейера. Компоненты — shadcn/ui, значения — здесь.
-   Описание — ds/foundation.md, правила — ds/CONTRACT.md. Прежняя тема (чистый neutral) — .tmp/app-src-before-virro-2026-12-07/ */
+/* Тема сервиса — с 08.12.2026 по рефу Никиты Revolut (веб; вариант A из двух, второй — Fey): тёмно-синяя ночь со свечением
+   синим логотипа из левого верхнего угла, полупрозрачные панели без рамок, кнопки-таблетки, заголовки Wix Madefor Display
+   (шрифт сайта Outline). Основа — прежняя тема по «Вирро»: один акцент — синий Outline, цвет у каждого этапа конвейера.
+   Компоненты — shadcn/ui, значения — здесь. Описание — ds/foundation.md, правила — ds/CONTRACT.md.
+   Прежние темы: «Вирро» — .tmp/looks-variants-2026-12-08/index.css, чистый neutral — .tmp/app-src-before-virro-2026-12-07/ */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -27,6 +29,7 @@
     --color-accent-foreground: var(--accent-foreground);
     --color-destructive: var(--destructive);
     --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
     --color-warning: var(--warning);
     --color-badge: var(--badge);
     --color-link: var(--link);
@@ -80,6 +83,7 @@
     --accent-foreground: #0b1220;
     --destructive: #d92d20;
     --success: #15803d;
+    --success-foreground: #ffffff;
     --warning: #b45309;
     --badge: #f59e0b;
     --link: #1f6fe0;
@@ -97,7 +101,7 @@
     --chart-3: #b45309;
     --chart-4: #7c3aed;
     --chart-5: #0e7490;
-    --radius: 0.75rem;
+    --radius: 0.875rem;
     --sidebar: #ffffff;
     --sidebar-foreground: #0b1220;
     --sidebar-primary: #1f6fe0;
@@ -109,27 +113,28 @@
 }
 
 .dark {
-    --background: #06090f;
-    --foreground: #f3f5f8;
-    --card: #0d131c;
-    --card-foreground: #f3f5f8;
-    --popover: #0f1621;
-    --popover-foreground: #f3f5f8;
+    --background: #01060e;
+    --foreground: #f2f5f9;
+    --card: rgb(165 190 230 / 0.075);   /* полупрозрачная: сквозь неё видно свечение */
+    --card-foreground: #f2f5f9;
+    --popover: #0f1825;
+    --popover-foreground: #f2f5f9;
     --primary: #1f6fe0;
     --primary-foreground: #ffffff;
-    --secondary: #172131;
-    --secondary-foreground: #f3f5f8;
-    --muted: #141c27;
-    --muted-foreground: #8f9bb0;   /* на карточке 6,7:1 */
-    --accent: #14223a;
-    --accent-foreground: #f3f5f8;
+    --secondary: rgb(165 190 230 / 0.11);
+    --secondary-foreground: #f2f5f9;
+    --muted: rgb(165 190 230 / 0.07);
+    --muted-foreground: #909cb0;
+    --accent: rgb(40 120 238 / 0.18);
+    --accent-foreground: #f2f5f9;
     --destructive: #f87171;
     --success: #4ade80;
+    --success-foreground: #052e16;
     --warning: #fbbf24;
     --badge: #fbbf24;
-    --link: #6aa5ff;
-    --border: #1f2a3a;
-    --input: #283548;
+    --link: #6ea8ff;
+    --border: rgb(165 190 230 / 0.07);
+    --input: rgb(165 190 230 / 0.14);
     --ring: #3b82f6;
     --st-idea: #a78bfa;
     --st-script: #fbbf24;
@@ -152,6 +157,44 @@
     --sidebar-ring: #3b82f6;
 }
 
+/* Вид по рефу Revolut — вне слоёв, чтобы перекрывать классы компонентов */
+/* Свечение из левого верхнего угла — синим логотипа, под полосой меню и первыми панелями */
+body {
+    background: radial-gradient(ellipse 42% 75% at 0% 0%, rgb(40 120 238 / 0.16), transparent 75%), var(--background);
+    background-attachment: fixed;
+}
+.dark body {
+    background: radial-gradient(ellipse 42% 75% at 0% 0%, rgb(40 120 238 / 0.5), rgb(40 120 238 / 0.12) 55%, transparent 80%), var(--background);
+    background-attachment: fixed;
+}
+/* Плитка логотипа в меню — синий круг с белым «O» (Никита 09.12 выбрал вариант «Круг»: белая плитка «палила» Revolut;
+   все пробные варианты свечения и лого — .tmp/glow-logo-variants-2026-12-09/) */
+.logo-tile {
+    border-radius: 9999px;
+    background: linear-gradient(150deg, #4b93ff, #1b5bd6);
+    box-shadow: 0 8px 22px -6px rgb(40 120 238 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+.logo-tile path { fill: #ffffff; }
+h1, h2 {
+    font-family: 'Wix Madefor Display', var(--font-sans);
+    letter-spacing: -0.01em;
+}
+/* Кнопки — таблетки; главная в тёмной теме — белая, как «Confirm» у рефа */
+[data-slot='button'],
+[data-slot='toggle-group-item'] {
+    border-radius: 9999px;
+}
+.dark [data-slot='button'][data-variant='default'] {
+    background: #f2f5f9;
+    color: #04101f;
+}
+.dark [data-slot='button'][data-variant='default']:hover {
+    background: #ffffff;
+}
+[data-slot='dialog-content'] {
+    border-radius: 1.25rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -165,4 +208,35 @@
   h1, h2, h3 {
     @apply font-heading;
   }
+  /* Полосы прокрутки — тонкие и спокойные везде (Никита 08.12: «некрасивая полоса»). Safari до 26.2 — через ::-webkit-scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--foreground) 18%, transparent);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}
+
+/* Прокрутка без «полосы»: тонкая и видна только при наведении (доска, окна разбора — Никита 08.12) */
+@utility scroll-quiet {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    &::-webkit-scrollbar-thumb { background-color: transparent; }
+    &:hover {
+        scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+    }
+    &:hover::-webkit-scrollbar-thumb { background-color: color-mix(in oklab, var(--foreground) 22%, transparent); }
+}
+
+/* Тонкая спокойная полоса, видна всегда — там, где без неё не понять, что есть ещё (колонки доски по горизонтали) */
+@utility scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent;
 }

@@ -1,5 +1,6 @@
 // Этапы конвейера для интерфейса: колонка доски, цвет, что сделать на шаге.
 // Цвет у этапа один на всех экранах (доска, «Сегодня», публикация) — по нему видно, где ролик.
+import { Check, Eye, Factory, FileText, Lightbulb, Send, type LucideIcon } from 'lucide-react'
 import type { Stage } from '../data'
 
 export type Col = 'idea' | 'script' | 'build' | 'review' | 'ready' | 'done'
@@ -12,6 +13,11 @@ export const COLS: { id: Col; title: string }[] = [
   { id: 'ready', title: 'Готово' },
   { id: 'done', title: 'Вышло' },
 ]
+
+// Иконка этапа вместо цветной точки (Никита 08.12: «там, где вышло, должна быть галочка»)
+export const ICON: Record<Col, LucideIcon> = {
+  idea: Lightbulb, script: FileText, build: Factory, review: Eye, ready: Send, done: Check,
+}
 
 export const COL_OF: Record<Stage, Col | null> = {
   idea: 'idea', thoughts: 'script', writing: 'script', script_nikita: 'script', script_ivan: 'script',
@@ -38,7 +44,9 @@ export const ACTION: Partial<Record<Stage, { group: string; button: string }>> =
   script_ivan: { group: 'Сценарии — прочитать и дать «Ок»', button: 'Читать сценарий' },
   ready: { group: 'Выложить в Instagram', button: 'Выложить' },
   check: { group: 'Отметить, вышла ли публикация', button: 'Отметить' },
-  thoughts: { group: 'Надиктовать мысли к теме', button: 'Открыть' },
+  thoughts: { group: 'Надиктовать мысли к теме', button: 'Надиктовать' },
+  // в сборке человек нужен редко: Ивану — выбрать образ, Никите — если сборка не дошла (whoOf)
+  production: { group: 'Сборка ждёт тебя', button: 'Открыть' },
 }
 
 // Короткий статус на карточке доски

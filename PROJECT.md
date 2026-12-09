@@ -16,6 +16,8 @@ npx vite preview --host 127.0.0.1 --port 4317   # посмотреть лока�
 
 Затем опубликовать `dist/` в тот же артефакт: сначала list_files, потом publish_files со slug выше — новые `assets/index-*.js|css`, `index.html`, новые media; старые хэши `assets/` — в `remove`.
 
+Проверка типов перед `deploy_live.sh` (он собирает только vite, без tsc): `cd app && npx tsc -p tsconfig.app.json --noEmit`. Корневой `tsconfig.json` — только ссылки (`files: []`): `npx tsc --noEmit` там ничего не проверяет (09.12 так пропустили `user` вместо `s.user`).
+
 ## Устройство
 
 | Файл | Что |

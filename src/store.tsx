@@ -14,7 +14,9 @@ export type Conn = 'ok' | 'down' | 'bot'
 export interface Mark { t: number; v: number; text: string }
 export type ToastKind = 'ok' | 'err' | 'bot'
 // Решение для сервера — те же действия, что у кнопок бота (bot/web.py → do_act)
-export interface Op { a: string; id?: string; text?: string; hook?: number | 'all' | 'own'; key?: string; take?: boolean; qid?: string }
+export interface Op { a: string; id?: string; stage?: string; text?: string; hook?: number | 'all' | 'own'; key?: string; take?: boolean; qid?: string; date?: string; group?: string; plat?: string; acc?: string }
+// «✨ Подкинь идеи» на сервере: by — идёт подбор; done — сколько тем добавлено; error — не вышло
+export interface Suggest { by?: string; at?: string; done?: number; error?: string }
 
 interface State {
   loaded: boolean
@@ -26,6 +28,7 @@ interface State {
   cards: Card[]
   questions: Question[]
   marks: Record<string, Mark[]>
+  suggest: Suggest
 }
 
 type Action =
@@ -41,7 +44,8 @@ type Action =
   | { type: 'mark'; id: string; mark: Mark }
   | { type: 'unmark'; id: string; index: number }
   | { type: 'setMarks'; id: string; marks: Mark[] }
-  | { type: 'load'; items: Item[]; cards: Card[]; questions: Question[] }
+  | { type: 'load'; items: Item[]; cards: Card[]; questions: Question[]; suggest: Suggest }
+  | { type: 'suggest'; suggest: Suggest }
 
 const fresh = (mode: Mode) => ({
   items: initialItems(mode), cards: initialCards(mode), questions: initialQuestions(mode), marks: {},
@@ -61,15 +65,16 @@ function reducer(s: State, a: Action): State {
     case 'mark': return { ...s, marks: { ...s.marks, [a.id]: [...(s.marks[a.id] || []), a.mark].sort((x, y) => x.t - y.t) } }
     case 'unmark': return { ...s, marks: { ...s.marks, [a.id]: (s.marks[a.id] || []).filter((_, i) => i !== a.index) } }
     case 'setMarks': return { ...s, marks: { ...s.marks, [a.id]: a.marks } }
-    case 'load': return { ...s, loaded: true, conn: 'ok', items: a.items, cards: a.cards, questions: a.questions }
+    case 'load': return { ...s, loaded: true, conn: 'ok', items: a.items, cards: a.cards, questions: a.questions, suggest: a.suggest }
+    case 'suggest': return { ...s, suggest: a.suggest }
   }
 }
 
 // Ролики и кадры с сервера — полными адресами
-interface Live { generated: string; items: Item[]; cards: Card[]; questions: Question[]; scout: typeof SNAP.scout; own: typeof SNAP.own }
+interface Live { generated: string; items: Item[]; cards: Card[]; questions: Question[]; scout: typeof SNAP.scout; own: typeof SNAP.own; suggest?: Suggest }
 function absolutize(d: Live) {
-  for (const i of d.items) { i.files = i.files.map(f => media(f) as string); i.cover = media(i.cover); i.poster = media(i.poster) }
-  for (const c of d.cards) { c.thumb = media(c.thumb); c.video = media(c.video) }
+  for (const i of d.items) { i.files = i.files.map(f => media(f) as string); i.cover = media(i.cover); i.poster = media(i.poster); if (i.coverAlt) i.coverAlt = i.coverAlt.map(f => media(f) as string); for (const l of i.build?.looks || []) l.img = media(l.img) }
+  for (const c of d.cards) { c.thumb = media(c.thumb); c.video = media(c.video); if (c.slides) c.slides = c.slides.map(f => media(f) as string) }
   for (const p of d.own.posts) p.thumb = media(p.thumb)
   return d
 }
@@ -79,10 +84,12 @@ const UNDO_MS = 10000
 
 function useStoreValue() {
   const [s, dispatch] = useReducer(reducer, undefined, (): State => LIVE
-    ? { loaded: false, authed: !!takeToken(), user: 'nikita', mode: 'now', conn: 'ok', items: [], cards: [], questions: [], marks: {} }
-    : { loaded: true, authed: true, user: 'nikita' as User, mode: 'now' as Mode, conn: 'ok' as Conn, ...fresh('now') })
+    ? { loaded: false, authed: !!takeToken(), user: 'nikita', mode: 'now', conn: 'ok', items: [], cards: [], questions: [], marks: {}, suggest: {} }
+    : { loaded: true, authed: true, user: 'nikita' as User, mode: 'now' as Mode, conn: 'ok' as Conn, ...fresh('now'), suggest: {} })
   const pending = useRef(0)       // решения в 10-секундном окне — пока они есть, свежие данные не накладываем
+  const server = useRef<Record<string, string>>({})   // этапы по последнему ответу сервера (без оптимистичных переходов)
   const etag = useRef<string | null>(null)
+  const suggesting = useRef(false)   // шёл подбор идей — по его концу один тост
 
   // Тост с «Отменить» живёт 10 с: столько бот ждёт, прежде чем отправить Ивану
   // Уведомления — sonner из shadcn/ui. Ошибка — без значка красного текста: рамка, текст чернилами (правило бренда)
@@ -101,14 +108,28 @@ function useStoreValue() {
       if (r.status === 304 || !r.data || pending.current > 0) return
       etag.current = r.etag
       const d = absolutize(r.data)
+      server.current = Object.fromEntries(d.items.map(i => [i.id, i.stage]))
       Object.assign(SNAP, { generated: d.generated, scout: d.scout, own: d.own })
       NOW.setTime(new Date(d.generated.replace(' ', 'T')).getTime())
-      dispatch({ type: 'load', items: d.items, cards: d.cards, questions: d.questions })
+      const sg = d.suggest || {}
+      if (suggesting.current && !sg.by) {
+        if (sg.error) toast('Не получилось подобрать темы. Попробуй ещё раз', 'err')
+        else if (sg.done != null) toast(sg.done ? `Добавил ${sg.done} тем в «Идеи»` : 'Новых тем не нашлось')
+      }
+      suggesting.current = !!sg.by
+      dispatch({ type: 'load', items: d.items, cards: d.cards, questions: d.questions, suggest: sg })
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return logout()
       dispatch({ type: 'conn', conn: 'down' })
     }
-  }, [logout])
+  }, [logout, toast])
+
+  // Пока завод подбирает темы — проверяем каждые 15 с, чтобы новые идеи появились сразу (подбор — около минуты)
+  useEffect(() => {
+    if (!LIVE || !s.suggest.by) return
+    const t = setInterval(() => reload(), 15000)
+    return () => clearInterval(t)
+  }, [s.suggest.by, reload])
 
   // Кто вошёл — по ссылке; данные — сразу, раз в минуту, пока вкладка на экране, и при возврате на вкладку
   // (бесплатный ngrok — 20 000 запросов в месяц на всех: при 15 с одна вкладка съедала 240 в час)
@@ -138,8 +159,11 @@ function useStoreValue() {
   }, [toast, reload, logout])
 
   // Любое решение идёт через act: без связи не сохраняем, без бота сохраняем и сообщаем позже
-  const act = useCallback((fn: () => void, note?: string, undo?: () => void, op?: Op) => {
+  const act = useCallback((fn: () => void, note?: string, undo?: () => void, raw?: Op) => {
     if (s.conn === 'down') { toast('Нет связи — решение не сохранено. Нажми «Повторить» вверху', 'err'); return false }
+    // этап по серверу в момент нажатия: сервер не засчитает «Ок» Никиты как «Ок» Ивана (двойной клик, устаревшая вкладка)
+    const seen = raw?.id ? server.current[raw.id] ?? s.items.find(i => i.id === raw.id)?.stage : undefined
+    const op = raw && seen && !raw.stage ? { ...raw, stage: seen } : raw
     fn()
     if (LIVE && op) {
       pending.current++
@@ -150,7 +174,7 @@ function useStoreValue() {
     }
     if (note) toast(s.conn === 'bot' ? `${note}. Бот не отвечает — сообщим Ивану, когда ответит` : note, 'bot', undo)
     return true
-  }, [s.conn, toast, send])
+  }, [s.conn, s.items, toast, send])
 
   // Переход этапа всегда можно отменить 10 с
   const move = useCallback((id: string, stage: Stage, note?: string, extra: Partial<Item> = {}, onUndo?: () => void, op?: Op) => {
